@@ -1,0 +1,20 @@
+.page { min-height: calc(100vh - 130px); display: grid; place-items: center; padding: 65px 20px; background: radial-gradient(circle at 50% 25%, rgba(0,176,96,.08), transparent 30%); }
+.card { width: min(100%, 430px); padding: 38px; background: rgba(27,25,23,.92); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+.heading { text-align: center; margin-bottom: 28px; }
+.logo { width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto 18px; border-radius: 12px; background: var(--green); color: #04120b; font-size: 23px; font-weight: 900; }
+.kicker { color: var(--green-soft); text-transform: uppercase; letter-spacing: 1.5px; font-size: 10px; font-weight: 800; }
+.heading h1 { font-size: 28px; letter-spacing: -.7px; margin: 7px 0; }
+.heading p, .switch { color: var(--muted); font-size: 13px; }
+.form { display: grid; gap: 17px; }
+.form label { display: grid; gap: 7px; color: #d9d5d1; font-size: 12px; font-weight: 650; }
+.inputWrap { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 13px; background: #12110f; border: 1px solid var(--border); border-radius: 9px; color: #706b65; transition: .18s; }
+.inputWrap:focus-within { border-color: rgba(0,176,96,.65); box-shadow: 0 0 0 3px rgba(0,176,96,.08); }
+.inputWrap input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 13px; }
+.inputWrap input::placeholder { color: #5f5a55; }
+.form small { color: #ff8d8d; font-size: 11px; }
+.form button { width: 100%; margin-top: 4px; }
+.switch { text-align: center; margin: 22px 0 0; }
+.switch a { color: var(--green-soft); font-weight: 700; text-decoration: none; }
+.switch a:hover { text-decoration: underline; }
+.forgotLink { margin-top: 9px; }
+@media (max-width: 500px) { .card { padding: 28px 20px; } }

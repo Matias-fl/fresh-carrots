@@ -1,0 +1,17 @@
+.backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.72); backdrop-filter: blur(5px); }
+.dialog { position: relative; width: min(100%, 540px); max-height: min(90vh, 800px); overflow: auto; box-sizing: border-box; padding: 28px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 24px 90px rgba(0,0,0,.5); }
+.close { position: absolute; right: 18px; top: 18px; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.close:disabled { opacity: .5; cursor: wait; }
+.eyebrow { color: var(--green-soft); font-size: 10px; text-transform: uppercase; font-weight: 800; letter-spacing: 1.4px; }
+.dialog h2 { margin: 8px 0 4px; font-size: 26px; letter-spacing: -.7px; }
+.movieTitle { margin: 0 0 23px; color: var(--muted); font-size: 13px; }
+.label { display: block; margin: 17px 0 9px; color: var(--text); font-size: 12px; font-weight: 700; }
+.rating { display: inline-flex; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; }
+.dialog textarea { display: block; box-sizing: border-box; width: 100%; min-height: 130px; resize: vertical; padding: 12px; border: 1px solid var(--border); border-radius: 9px; outline: none; background: #0b0e14; color: var(--text); font: inherit; font-size: 13px; line-height: 1.6; }
+.dialog textarea:focus { border-color: var(--green); }
+.counter { margin-top: 6px; color: var(--muted); text-align: right; font-size: 10px; }
+.spoilerOption { display: flex; align-items: center; gap: 9px; margin-top: 14px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.spoilerOption input { accent-color: var(--green); }
+.error { color: #ff9e9e; font-size: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+@media (max-width: 500px) { .dialog { padding: 23px 18px; } .actions { flex-direction: column-reverse; } .actions > * { width: 100%; } }

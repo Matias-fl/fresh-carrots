@@ -1,0 +1,3 @@
+.poster { aspect-ratio: 2 / 3; overflow: hidden; border-radius: 8px; background: #292622; border: 1px solid var(--border); }
+.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: #6f6963; padding: 12px; text-align: center; font-size: 11px; }

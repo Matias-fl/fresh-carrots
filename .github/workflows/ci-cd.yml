@@ -1,0 +1,152 @@
+# CI/CD de Fresh Carrots
+# - CI: en cada push y pull request a main corre los tests del backend (contra un
+#   PostgreSQL real) y lint + tests + build del frontend.
+# - CD: solo en push a main y si todo lo anterior pasó, dispara el deploy en el
+#   hosting mediante "deploy hooks". Si los secrets no están configurados, el paso
+#   se saltea sin fallar.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Si llega un push nuevo a la misma rama, cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend · Java 21 + Gradle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+
+    # Los tests usan @SpringBootTest contra PostgreSQL, así que se levanta uno
+    # con los mismos datos que application.properties (localhost:5432/FreshCarrots).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: FreshCarrots
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d FreshCarrots"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Valores falsos, solo para que el contexto de Spring arranque en los tests.
+    # No son secretos reales: los tests no llaman a TMDB ni envían mails.
+    env:
+      JWT_SECRET: ci-only-jwt-secret-for-tests-0123456789abcdef
+      TMDB_API_TOKEN: ci-fake-tmdb-token
+      MAIL_PASSWORD: ci-fake-mail-password
+      SEED_ENABLED: "false"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # En Windows el bit de ejecución no se guarda en git.
+      - name: Dar permisos al Gradle wrapper
+        run: chmod +x gradlew
+
+      - name: Compilar y correr tests
+        run: ./gradlew check --no-daemon
+
+      - name: Subir reporte de tests
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-test-report
+          path: backend/build/reports/tests/test
+          retention-days: 7
+
+  frontend:
+    name: Frontend · Lint + Tests + Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      # VITE_API_URL se toma de las variables del repo (Settings > Variables).
+      # Si no está definida, el front usa http://localhost:8080/api.
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+
+      - name: Guardar build
+        uses: actions/upload-artifact@v6
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Deploy backend (Render)
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK_URL no está configurado; se omite el deploy del backend."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Deploy del backend disparado en Render."
+
+      - name: Deploy frontend (Vercel)
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK_URL no está configurado; se omite el deploy del frontend."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Deploy del frontend disparado en Vercel."

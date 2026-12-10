@@ -4,7 +4,7 @@ import java.util.List;
 
 public record FiltroBusqueda(String titulo, Integer anio,
                              List<Integer> generos, List<Integer> plataformas, int pagina) {
-    private static final int MAX_PAGINA = 20;
+    public static final int MAX_PAGINA = 20;
 
     public FiltroBusqueda {
         titulo = titulo == null ? "" : titulo.strip();

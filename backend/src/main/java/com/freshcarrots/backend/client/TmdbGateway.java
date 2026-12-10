@@ -149,7 +149,8 @@ public class TmdbGateway implements CatalogoPeliculas {
                     .map(m -> new PeliculaResumen(m.id(), m.title(),
                             extraerAnio(m.releaseDate()), armarPosterUrl(m.posterPath())))
                     .toList();
-            return new ResultadoBusqueda(r.page(), r.totalPages(), peliculas);
+            // FiltroBusqueda recorta la página a MAX_PAGINA: anunciar más páginas repetiría la última
+            return new ResultadoBusqueda(r.page(), Math.min(r.totalPages(), FiltroBusqueda.MAX_PAGINA), peliculas);
     }
 
     private static Predicate<TmdbSearchResponse.Movie> cumple(FiltroBusqueda f) {

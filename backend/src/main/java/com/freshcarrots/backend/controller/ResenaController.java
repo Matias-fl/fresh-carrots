@@ -25,7 +25,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/reviews")
-@CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true")
 public class ResenaController {
     private final UsuarioService usuarioService;
     private final ResenaService resenaService;

@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/avatars")
-@CrossOrigin(origins = "http://localhost:5173")
 public class AvatarController {
     private final AvatarStorage avatars;
 

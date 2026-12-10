@@ -359,7 +359,7 @@ public class Seeder implements CommandLineRunner {
                     .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replace(' ', '.');
             // Los emails reservados preservan la identidad y las relaciones de los autores anteriores.
             String email = nombreAnterior + "@example.invalid";
-            Usuario usuario = usuarios.findByEmail(email).orElse(null);
+            Usuario usuario = usuarios.findByEmailIgnoreCase(email).orElse(null);
             if (usuario != null && !nombreAnterior.equals(usuario.getUsuario())
                     && !usuario.getUsuario().equals(nombreBase)
                     && !usuario.getUsuario().matches(java.util.regex.Pattern.quote(nombreBase) + "\\.\\d+")) {

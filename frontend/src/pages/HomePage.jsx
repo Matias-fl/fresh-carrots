@@ -27,6 +27,15 @@ export default function HomePage() {
   const [totalPages, setTotalPages] = useState(1)
   const [trending, setTrending] = useState([])
 
+  // Si la URL cambia (volver atrás, lupa del header) se arranca de la página 1 antes de buscar
+  const paramsKey = params.toString()
+  const [lastParamsKey, setLastParamsKey] = useState(paramsKey)
+  if (paramsKey !== lastParamsKey) {
+    setLastParamsKey(paramsKey)
+    setPage(1)
+    setMovies([])
+  }
+
   const filters = useMemo(() => ({
     anio: params.get('anio') || '',
     generos: params.getAll('generos'),

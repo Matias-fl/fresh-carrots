@@ -1,0 +1,37 @@
+package com.freshcarrots.backend.servicios;
+
+import com.freshcarrots.backend.controller.dto.request.ResenaCreateRequest;
+import com.freshcarrots.backend.controller.dto.response.EstadisticasResponse;
+import com.freshcarrots.backend.controller.dto.response.EstadisticasUsuarioResponse;
+import com.freshcarrots.backend.modelo.resena.Resena;
+import com.freshcarrots.backend.modelo.resena.FiltroDiario;
+import com.freshcarrots.backend.modelo.usuario.Usuario;
+
+import java.util.List;
+import org.springframework.data.domain.Page;
+
+public interface ResenaService {
+    Resena cambiarMeGusta(Long id, Long usuarioId, boolean meGusta);
+
+    Resena registrar(Usuario usuario, ResenaCreateRequest datos);
+
+    List<Resena> listarDeUsuario(Long usuarioId);
+
+    List<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro);
+
+    Resena obtener(Long id, Long usuarioId);
+
+    void borrar(Long id, Long usuarioId);
+
+    List<Resena> listarPorPelicula(Long peliculaId);
+
+    List<Resena> listarDeUsuarioPorNombre(String usuario);
+
+    Page<Resena> listarDeUsuarioPorNombre(String usuario, int pagina, int tamanio);
+
+    long contarMeGustaDeUsuario(String usuario);
+
+    Resena actualizar(Long id, Long usuarioId, String texto, Double calificacion, boolean spoiler);
+
+    EstadisticasUsuarioResponse obtenerEstadisticasDeUsuario(String usuario);
+}

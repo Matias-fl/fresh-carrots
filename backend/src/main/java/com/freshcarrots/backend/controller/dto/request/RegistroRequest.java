@@ -1,15 +1,29 @@
 package com.freshcarrots.backend.controller.dto.request;
 
 import com.freshcarrots.backend.modelo.usuario.Usuario;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public record RegistroRequest(
         @NotBlank @Size(min = 3, max = 30) String username,
         @NotBlank @Email String email,
         @NotBlank @Size(min = 6) String password
 ) {
+    public RegistroRequest {
+        email = email == null ? null : email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    // BCrypt rechaza más de 72 bytes (no caracteres: una "ñ" ocupa 2)
+    @AssertTrue(message = "La contraseña no puede superar los 72 bytes.")
+    public boolean isPasswordDentroDelLimite() {
+        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
+
     public Usuario aModelo() {
         return new Usuario(username, email, password);
     }

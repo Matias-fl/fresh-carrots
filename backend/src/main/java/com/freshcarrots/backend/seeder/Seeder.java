@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 
 /** Carga de datos para la demo. Toda la generación y persistencia está en este archivo. */
 @Component
@@ -77,8 +78,6 @@ public class Seeder implements CommandLineRunner {
     private static final int CANTIDAD_USUARIOS = NOMBRES.size();
     private static final String CARGA = "resenas-v2-10000";
     private static final String PRESENTACION = "presentacion-v2";
-    // Credencial pública de cuentas sintéticas para desarrollo, sin configuración adicional.
-    private static final String PASSWORD_DEMO = "CineDemo123!";
 
     // Cada grupo corresponde a una calificación: 0.5, 1.0, ... 5.0 estrellas.
     private static final String[][] OPINIONES = {
@@ -174,6 +173,9 @@ public class Seeder implements CommandLineRunner {
     private String apiUrl;
     @Value("${tmdb.image.url}")
     private String imageUrl;
+    // Sin SEED_DEMO_PASSWORD las cuentas demo quedan con una contraseña aleatoria: nadie puede entrar.
+    @Value("${app.seed.demo-password:}")
+    private String passwordDemo;
 
     @Override
     public void run(String... args) {
@@ -367,10 +369,13 @@ public class Seeder implements CommandLineRunner {
             }
             String nombre = nombreBase;
             int sufijo = 2;
-            while (usuarios.existsByUsuario(nombre) && (usuario == null || !nombre.equals(usuario.getUsuario()))) {
+            while (usuarios.existsByUsuarioIgnoreCase(nombre) && (usuario == null || !nombre.equalsIgnoreCase(usuario.getUsuario()))) {
                 nombre = nombreBase + "." + sufijo++;
             }
-            if (usuario == null) usuario = usuarioService.registrar(new Usuario(nombre, email, PASSWORD_DEMO));
+            if (usuario == null) {
+                String password = passwordDemo.isBlank() ? UUID.randomUUID().toString() : passwordDemo;
+                usuario = usuarioService.registrar(new Usuario(nombre, email, password));
+            }
             usuario.setUsuario(nombre);
             usuario.setNombreVisible(nombreVisible);
             ids.add(usuario.getId());
@@ -442,10 +447,9 @@ public class Seeder implements CommandLineRunner {
             var solicitud = datos.get(i);
             if (!haySpoiler && !solicitud.spoiler()) {
                 solicitud = new ResenaCreateRequest(
-                        solicitud.peliculaId(), solicitud.tituloPelicula(), solicitud.anioPelicula(), solicitud.posterUrl(),
-                        true, solicitud.calificacion(), "El desenlace me dejó pensando en las decisiones de los personajes.", solicitud.fecha());
+                        solicitud.peliculaId(), true, solicitud.calificacion(), "El desenlace me dejó pensando en las decisiones de los personajes.", solicitud.fecha());
             }
-            var resena = resenaService.registrar(usuario, solicitud);
+            var resena = resenaService.registrar(usuario, solicitud, pelicula);
             haySpoiler |= resena.isSpoiler();
             // Algunos comentarios reciben me gusta de otros perfiles, sin auto-me-gusta.
             for (int j = 1; j <= i % 4; j++) {
@@ -476,8 +480,7 @@ public class Seeder implements CommandLineRunner {
             boolean spoiler = i == 0 || (i > 1 && random.nextInt(4) == 0);
             String texto = generarComentario(estrellas, random);
             if (spoiler) texto += " Con spoilers: el desenlace cambia cómo interpreto las decisiones de los personajes.";
-            resenas.add(new ResenaCreateRequest(pelicula.id(), pelicula.titulo(), pelicula.anio(),
-                    pelicula.posterUrl(), spoiler, (estrellas + 1) / 2.0, texto,
+            resenas.add(new ResenaCreateRequest(pelicula.id(), spoiler, (estrellas + 1) / 2.0, texto,
                     desde.plusDays(random.nextLong(dias))));
         }
         return List.copyOf(resenas);

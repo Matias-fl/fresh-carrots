@@ -6,17 +6,28 @@ import com.freshcarrots.backend.modelo.usuario.Usuario;
 import com.freshcarrots.backend.persistencia.TokenRecuperacionDAO;
 import com.freshcarrots.backend.servicios.impl.JWTService;
 import com.freshcarrots.backend.servicios.impl.excepciones.CredencialesInvalidasException;
+import com.freshcarrots.backend.servicios.impl.excepciones.IdentificadorEnUsoException;
 import com.freshcarrots.backend.servicios.impl.excepciones.TokenInvalidoException;
 import com.freshcarrots.backend.servicios.impl.excepciones.TokenRecuperacionInvalidoException;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @Transactional
@@ -29,6 +40,9 @@ class UsuarioServiceTest {
 
     @Autowired
     private TokenRecuperacionDAO tokenRecuperacionDAO;
+
+    @MockitoBean
+    private JavaMailSender mailSender;
 
     private Usuario usuario;
 
@@ -60,6 +74,59 @@ class UsuarioServiceTest {
     @Test
     void fallaAlIntentarRegistrarseConUnNombreDeUsuarioYaRegistrado() {
         assertThrows(RuntimeException.class, () -> usuarioService.registrar(new Usuario("usuario", "otrousuario@email.com", contraseniaSinHashear)));
+    }
+
+    @Test
+    void elNombreDeUsuarioEsUnicoSinDistinguirMayusculas() {
+        assertThrows(IdentificadorEnUsoException.class,
+                () -> usuarioService.registrar(new Usuario("USUARIO", "mayus@email.com", contraseniaSinHashear)));
+        assertThrows(IdentificadorEnUsoException.class,
+                () -> usuarioService.registrar(new Usuario("Usuario", "mixto@email.com", contraseniaSinHashear)));
+    }
+
+    @Test
+    void elEmailDeRecuperacionSeEnviaEnOtroHiloRecienDespuesDelCommit() {
+        when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
+
+        usuarioService.solicitarRecuperacion("Usuario@Email.com");
+        verify(mailSender, never()).send(any(MimeMessage.class));
+
+        simularCommit();
+        var enviado = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender, timeout(5000)).send(enviado.capture());
+        assertDoesNotThrow(() -> assertEquals("usuario@email.com", enviado.getValue().getAllRecipients()[0].toString()));
+    }
+
+    @Test
+    void siFallaElEnvioDelEmailLaSolicitudNoFalla() {
+        when(mailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
+        doThrow(new MailSendException("SMTP caído")).when(mailSender).send(any(MimeMessage.class));
+
+        assertDoesNotThrow(() -> {
+            usuarioService.solicitarRecuperacion("usuario@email.com");
+            simularCommit();
+        });
+        verify(mailSender, timeout(5000)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void pedirUnNuevoEnlaceInvalidaLosAnteriores() {
+        usuarioService.solicitarRecuperacion("usuario@email.com");
+        String primero = tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario).getFirst().getToken();
+
+        usuarioService.solicitarRecuperacion("usuario@email.com");
+        var vigentes = tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario);
+
+        assertEquals(1, vigentes.size());
+        String segundo = vigentes.getFirst().getToken();
+        assertNotEquals(primero, segundo);
+        assertThrows(TokenRecuperacionInvalidoException.class, () -> usuarioService.resetearContrasenia(primero, "nueva123"));
+        assertDoesNotThrow(() -> usuarioService.resetearContrasenia(segundo, "nueva123"));
+    }
+
+    // Los tests hacen rollback: se ejecuta a mano lo que Spring correría al confirmar la transacción.
+    private static void simularCommit() {
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
     }
 
     @Test

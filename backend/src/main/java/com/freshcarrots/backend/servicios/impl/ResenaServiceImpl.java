@@ -3,6 +3,9 @@ package com.freshcarrots.backend.servicios.impl;
 import com.freshcarrots.backend.controller.dto.request.ResenaCreateRequest;
 import com.freshcarrots.backend.controller.dto.response.EstadisticasResponse;
 import com.freshcarrots.backend.controller.dto.response.EstadisticasUsuarioResponse;
+import com.freshcarrots.backend.modelo.pelicula.CatalogoPeliculas;
+import com.freshcarrots.backend.modelo.pelicula.FichaPelicula;
+import com.freshcarrots.backend.modelo.pelicula.PeliculaResumen;
 import com.freshcarrots.backend.modelo.resena.Resena;
 import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.resena.ResenaNoEncontradaException;
@@ -29,19 +32,27 @@ import java.util.Map;
 public class ResenaServiceImpl implements ResenaService {
 
     private final ResenaDAO resenaDAO;
+    private final CatalogoPeliculas catalogo;
 
-    public ResenaServiceImpl(ResenaDAO resenaDAO) {
+    public ResenaServiceImpl(ResenaDAO resenaDAO, CatalogoPeliculas catalogo) {
         this.resenaDAO = resenaDAO;
+        this.catalogo = catalogo;
     }
 
     @Override
     public Resena registrar(Usuario usuario, ResenaCreateRequest datos) {
+        FichaPelicula ficha = catalogo.obtenerFicha(datos.peliculaId());
+        return registrar(usuario, datos, new PeliculaResumen(ficha.id(), ficha.titulo(), ficha.anio(), ficha.posterUrl()));
+    }
+
+    @Override
+    public Resena registrar(Usuario usuario, ResenaCreateRequest datos, PeliculaResumen pelicula) {
         Resena resena = new Resena(
                 usuario,
                 datos.peliculaId(),
-                datos.tituloPelicula().strip(),
-                datos.anioPelicula(),
-                datos.posterUrl(),
+                pelicula.titulo().strip(),
+                pelicula.anio(),
+                pelicula.posterUrl(),
                 datos.spoiler(),
                 datos.calificacion(),
                 normalizarTexto(datos.texto()),

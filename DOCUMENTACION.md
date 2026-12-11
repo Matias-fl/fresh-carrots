@@ -362,6 +362,7 @@ Base: `http://localhost:8080/api`. 🔒 = requiere `Authorization: Bearer <token
 | 404 | `RESENA_NO_ENCONTRADA`, `PELICULA_NO_ENCONTRADA` |
 | 409 | `IDENTIFICADOR_EN_USO` |
 | 413 | `ARCHIVO_DEMASIADO_GRANDE` |
+| 429 | `DEMASIADOS_INTENTOS` (más de 10 POST en 5 minutos desde la misma IP a login, registro o recuperación de contraseña) |
 | 500 | `ERROR_INTERNO` |
 | 503 | `CATALOGO_NO_DISPONIBLE` |
 
@@ -393,13 +394,13 @@ sequenceDiagram
 ### Recuperación de contraseña
 
 1. `/recuperar-contrasenia` → `POST /auth/forgot-password`. El backend responde siempre el mismo mensaje (no revela si el email existe).
-2. Si existe, genera un token UUID válido por 15 minutos y manda un email con `http://localhost:5173/reset-password?token=…`.
+2. Si existe, invalida los enlaces pedidos antes, genera un token UUID válido por 15 minutos y, después de confirmar la transacción y en segundo plano, manda un email con `{APP_FRONTEND_URL}/reset-password?token=…`. Si el envío falla, solo queda en el log.
 3. `/reset-password` → `POST /auth/reset-password`. El token queda marcado como usado.
 
 ### Registrar una película vista
 
 1. En `/peliculas/:id` el usuario elige estrellas, escribe la reseña, la fecha de visionado (por defecto hoy, no puede ser futura) y si tiene spoilers.
-2. `POST /reviews` guarda la reseña con una copia de título, año y póster.
+2. `POST /reviews` guarda la reseña con una copia de título, año y póster, que el backend toma de TMDB a partir del `peliculaId` (no los acepta del cliente).
 3. La reseña aparece arriba de la lista y se recargan las estadísticas de la película.
 
 ### Editar el perfil
@@ -422,11 +423,14 @@ sequenceDiagram
 | Variable | Para qué | Por defecto |
 |---|---|---|
 | `TMDB_API_TOKEN` | Token de lectura (v4) de TMDB. **Obligatoria** para el catálogo. | — |
-| `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | Conexión a PostgreSQL. | `jdbc:postgresql://localhost:5432/FreshCarrots`, `postgres`, `root` |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | Conexión a PostgreSQL. | `jdbc:postgresql://localhost:5432/FreshCarrots`, `postgres`, `root` |
+| `APP_CORS_ORIGINS` | Orígenes del frontend que pueden llamar a la API, separados por coma. | `http://localhost:5173` |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` | Configuración SMTP para la recuperación de contraseña. | `smtp.gmail.com`, `587`, `support.freshcarrots@gmail.com` |
 | `MAIL_PASSWORD` | Contraseña de aplicación de la cuenta SMTP. **Obligatoria; no tiene valor por defecto.** | — |
 | `JWT_SECRET` | Clave aleatoria para firmar los JWT. **Obligatoria; debe tener al menos 32 bytes y no tiene valor por defecto.** | — |
 | `AVATAR_DIRECTORY` | Carpeta donde se guardan los avatares. | `uploads/avatars` |
+| `APP_FRONTEND_URL` | Origen del frontend para el enlace del email de recuperación. | `http://localhost:5173` |
+| `SEED_DEMO_PASSWORD` | Contraseña de las cuentas demo que crea el seeder. Sin valor, se usa una aleatoria y nadie puede entrar a esas cuentas. | — |
 
 En lugar de exportarlas en cada terminal, se pueden escribir en un archivo `backend/.env` (formato `CLAVE=valor`, **sin comillas**), que el backend lee al arrancar (`spring.config.import` en `application.properties`). Ese archivo está en `.gitignore`: cada integrante tiene el suyo y nunca se sube. `JWT_SECRET` debe ser un secreto nuevo, aleatorio y de al menos 32 bytes; al cambiarlo, los JWT emitidos anteriormente dejan de ser válidos.
 
@@ -521,13 +525,10 @@ Si algún paso falla, el PR queda marcado en rojo y no debería mergearse.
 ### Seguridad (prioridad alta)
 
 - **Credenciales expuestas:** algunas credenciales se subieron al repositorio anteriormente; deben considerarse comprometidas y revocarse o rotarse.
-- **CORS** está configurado con `@CrossOrigin` en cada controller (y `PeliculaController` acepta cualquier origen). Conviene centralizarlo en una configuración global con el origen leído de una variable de entorno.
-- El link del email de recuperación tiene `http://localhost:5173` fijo; debería ser configurable.
 
 ### Backend
 
 - `ResenaUpdateRequest` no acepta `fecha`, así que la fecha de visionado no se puede corregir al editar una reseña.
-- No hay *rate limiting* en login ni en recuperación de contraseña.
 
 ### Frontend
 

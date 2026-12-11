@@ -39,11 +39,11 @@ El catálogo y los datos de películas se consultan a través de la API de [TMDB
 
 ### 1. Preparar PostgreSQL
 
-Creá una base de datos llamada `FreshCarrots`. La configuración actual del backend usa `localhost:5432`, usuario `postgres` y contraseña `root`, definidos en `backend/src/main/resources/application.properties`. Si tus credenciales locales son distintas, actualizá esos valores antes de iniciar el backend. No uses esas credenciales de ejemplo en un entorno público.
+Creá una base de datos llamada `FreshCarrots`. La configuración actual del backend usa `localhost:5432`, usuario `postgres` y contraseña `root`, que son los valores por defecto de `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`. Si tus credenciales locales son distintas, definí esas variables en `backend/.env`. No uses esas credenciales de ejemplo en un entorno público.
 
 ### 2. Configurar el backend
 
-Creá `backend/.env` (este archivo está excluido de Git) con tus valores:
+Copiá `backend/.env.example` como `backend/.env` (este archivo está excluido de Git) y completá al menos:
 
 ```properties
 TMDB_API_TOKEN=tu-token-de-TMDB
@@ -71,7 +71,9 @@ npm ci
 npm run dev
 ```
 
-El frontend usa por defecto `http://localhost:8080/api` como URL de API. Para cambiarla, definí `VITE_API_URL` en `frontend/.env`. Abrí luego `http://localhost:5173`.
+El frontend usa por defecto `http://localhost:8080/api` como URL de API. Para cambiarla, definí `VITE_API_URL` en `frontend/.env` (ver `frontend/.env.example`). Abrí luego `http://localhost:5173`.
+
+En producción, `VITE_API_URL` se carga en el hosting del frontend antes del build, y el backend necesita `APP_CORS_ORIGINS` y `APP_FRONTEND_URL` con el origen del frontend. `frontend/vercel.json` redirige todas las rutas a `index.html` para que React Router funcione al recargar.
 
 ## Tests y build
 

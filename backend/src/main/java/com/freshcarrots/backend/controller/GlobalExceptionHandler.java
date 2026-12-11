@@ -147,6 +147,14 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(new ErrorDTO("IDENTIFICADOR_EN_USO", ex.getMessage()));
     }
+    // 429
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<ErrorDTO> handlerDemasiadosIntentos(DemasiadosIntentosException ex) {
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(new ErrorDTO("DEMASIADOS_INTENTOS", ex.getMessage()));
+    }
+
     // 500
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDTO> handlerErrorInesperado(Exception ex) {

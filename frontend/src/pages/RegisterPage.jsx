@@ -11,7 +11,8 @@ import { getErrorMessage } from '../utils/errors'
 import styles from '../styles/Auth.module.css'
 
 const schema = z.object({
-  username: z.string().min(3, 'El usuario debe tener al menos 3 caracteres.').max(30),
+  username: z.string().min(3, 'El usuario debe tener al menos 3 caracteres.').max(30, 'El usuario puede tener hasta 30 caracteres.')
+    .regex(/^[a-zA-Z0-9_.]+$/, 'Usá solo letras, números, punto o guion bajo.'),
   email: z.string().email('Ingresá un email válido.'),
   password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.')
     .refine((p) => new TextEncoder().encode(p).length <= 72, 'La contraseña es demasiado larga (máximo 72 caracteres).'),

@@ -194,11 +194,6 @@ export default function MovieDetailPage() {
       }
       const payload = {
         peliculaId,
-        tituloPelicula: String(movie.titulo).trim(),
-        posterUrl: movie.posterUrl || null,
-        anioPelicula: Number.isInteger(Number(movie.anio)) && Number(movie.anio) > 0
-          ? Number(movie.anio)
-          : null,
         calificacion: userRating,
         texto: comment.trim(),
         spoiler,

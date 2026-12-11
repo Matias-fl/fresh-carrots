@@ -12,6 +12,8 @@ const resena = {
   id: 10, movieId: 603, movieTitle: 'Matrix', anioPelicula: 1999, moviePosterUrl: 'https://img/p.jpg',
   rating: 4.5, text: 'Gran película', spoiler: false, watchedAt: '2024-05-01',
 }
+const pagina = (content, number = 0, totalPages = 1, totalElements = content.length) =>
+  ({ content, number, size: 20, totalElements, totalPages })
 
 const renderDiary = (path = '/diario') => {
   storage.setToken('jwt')
@@ -43,7 +45,7 @@ describe('filtros del diario', () => {
 
 describe('DiaryPage', () => {
   it('muestra las reseñas y las estadísticas del usuario', async () => {
-    vi.spyOn(reviewsApi, 'mine').mockResolvedValue([resena])
+    vi.spyOn(reviewsApi, 'mine').mockResolvedValue(pagina([resena]))
     vi.spyOn(reviewsApi, 'userStatistics').mockResolvedValue({ totalResenas: 7, porCalificacion: { '4.5': 7 } })
     renderDiary()
 
@@ -55,17 +57,17 @@ describe('DiaryPage', () => {
   })
 
   it('pide al backend el orden elegido', async () => {
-    const mine = vi.spyOn(reviewsApi, 'mine').mockResolvedValue([resena])
+    const mine = vi.spyOn(reviewsApi, 'mine').mockResolvedValue(pagina([resena]))
     vi.spyOn(reviewsApi, 'userStatistics').mockResolvedValue({ totalResenas: 1, porCalificacion: {} })
     renderDiary()
     await screen.findByText('Matrix')
 
     await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'calificacion:desc')
-    await waitFor(() => expect(mine).toHaveBeenLastCalledWith({ orden: 'calificacion', direccion: 'desc' }))
+    await waitFor(() => expect(mine).toHaveBeenLastCalledWith({ orden: 'calificacion', direccion: 'desc' }, 0))
   })
 
   it('aplica filtros de calificación y muestra un estado vacío específico', async () => {
-    const mine = vi.spyOn(reviewsApi, 'mine').mockResolvedValueOnce([resena]).mockResolvedValue([])
+    const mine = vi.spyOn(reviewsApi, 'mine').mockResolvedValueOnce(pagina([resena])).mockResolvedValue(pagina([]))
     vi.spyOn(reviewsApi, 'userStatistics').mockResolvedValue({ totalResenas: 1, porCalificacion: {} })
     renderDiary()
     await screen.findByText('Matrix')
@@ -75,8 +77,25 @@ describe('DiaryPage', () => {
     await userEvent.selectOptions(within(form).getByLabelText('Mínima'), '5')
     await userEvent.click(within(form).getByRole('button', { name: 'Aplicar filtros' }))
 
-    await waitFor(() => expect(mine).toHaveBeenLastCalledWith({ orden: 'fecha', direccion: 'desc', calificacionMin: '5' }))
+    await waitFor(() => expect(mine).toHaveBeenLastCalledWith({ orden: 'fecha', direccion: 'desc', calificacionMin: '5' }, 0))
     expect(await screen.findByText('Ninguna reseña coincide con los filtros')).toBeInTheDocument()
+  })
+
+  it('"Ver más" agrega la página siguiente y desaparece en la última', async () => {
+    const otra = { ...resena, id: 11, movieTitle: 'Alien', text: 'Otra' }
+    const mine = vi.spyOn(reviewsApi, 'mine')
+      .mockResolvedValueOnce(pagina([resena], 0, 2, 2))
+      .mockResolvedValueOnce(pagina([otra], 1, 2, 2))
+    vi.spyOn(reviewsApi, 'userStatistics').mockResolvedValue({ totalResenas: 2, porCalificacion: {} })
+    renderDiary()
+    await screen.findByText('Matrix')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver más (1 de 2)' }))
+
+    expect(await screen.findByText('Alien')).toBeInTheDocument()
+    expect(screen.getByText('Matrix')).toBeInTheDocument()
+    expect(mine).toHaveBeenLastCalledWith({ orden: 'fecha', direccion: 'desc' }, 1)
+    expect(screen.queryByRole('button', { name: /Ver más/ })).not.toBeInTheDocument()
   })
 
   it('muestra el mensaje de error del backend', async () => {

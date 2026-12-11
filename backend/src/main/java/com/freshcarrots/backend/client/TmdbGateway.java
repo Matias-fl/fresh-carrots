@@ -1,6 +1,10 @@
 package com.freshcarrots.backend.client;
 import com.freshcarrots.backend.modelo.pelicula.*;
+import com.freshcarrots.backend.config.CacheConfig;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -16,9 +20,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 @Component
@@ -29,6 +38,15 @@ public class TmdbGateway implements CatalogoPeliculas {
     private final String logoUrl;
     private final String region;
     private static final int max_actores = 5;
+    private static final Duration TIEMPO_DISPONIBILIDAD = Duration.ofSeconds(4);
+    private static final ExecutorService PARALELO = Executors.newVirtualThreadPerTaskExecutor();
+    // Las llamadas internas pasan por el proxy de Spring para usar la caché de disponibilidad.
+    private TmdbGateway self = this;
+
+    @Autowired
+    public void setSelf(@Lazy TmdbGateway self) {
+        this.self = self;
+    }
 
     public TmdbGateway(@Value("${tmdb.api.url}") String url,
                        @Value("${tmdb.api.token}") String token,
@@ -58,7 +76,7 @@ public class TmdbGateway implements CatalogoPeliculas {
 
 
     private ResultadoBusqueda buscarPorTitulo(FiltroBusqueda filtro) {
-        return consultar(u -> {
+        var resultado = consultar(u -> {
             Map<String, Object> v = new HashMap<>();
             v.put("q", filtro.titulo());
             u.path("/search/movie")
@@ -71,8 +89,23 @@ public class TmdbGateway implements CatalogoPeliculas {
                 v.put("anio", filtro.anio());
             }
             return u.build(v);
-        }, m -> cumple(filtro).test(m)
-                && (filtro.plataformas().isEmpty() || disponibleEn(m.id(), filtro.plataformas())));
+        }, cumple(filtro));
+        return filtro.plataformas().isEmpty() ? resultado : filtrarPorPlataformas(resultado, filtro.plataformas());
+    }
+
+    // Una consulta de disponibilidad por película, en paralelo: la que falla o tarda demasiado queda afuera.
+    private ResultadoBusqueda filtrarPorPlataformas(ResultadoBusqueda resultado, List<Integer> plataformas) {
+        var peliculas = resultado.resultados();
+        List<CompletableFuture<Boolean>> disponibles = peliculas.stream()
+                .map(p -> CompletableFuture.supplyAsync(() -> disponibleEn(p.id(), plataformas), PARALELO)
+                        .completeOnTimeout(false, TIEMPO_DISPONIBILIDAD.toMillis(), TimeUnit.MILLISECONDS)
+                        .exceptionally(error -> false))
+                .toList();
+        List<PeliculaResumen> filtradas = IntStream.range(0, peliculas.size())
+                .filter(i -> disponibles.get(i).join())
+                .mapToObj(peliculas::get)
+                .toList();
+        return new ResultadoBusqueda(resultado.pagina(), resultado.totalPaginas(), filtradas);
     }
     // Sin título: /discover/movie filtra año, géneros y plataformas del lado de TMDB
     private ResultadoBusqueda descubrir(FiltroBusqueda f) {
@@ -111,6 +144,7 @@ public class TmdbGateway implements CatalogoPeliculas {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.TENDENCIAS, unless = "#result.isEmpty()")
     public List<PeliculaResumen> trending() {
         try {
             var uri = http.get()
@@ -164,7 +198,7 @@ public class TmdbGateway implements CatalogoPeliculas {
     }
 
     private boolean disponibleEn(Long id, List<Integer> plataformas) {
-        var disponibilidad = disponibilidad(id);
+        var disponibilidad = self.disponibilidad(id);
         return Stream.concat(disponibilidad.suscripcion().stream(), disponibilidad.alquiler().stream())
                 .anyMatch(plataforma -> plataformas.contains(plataforma.id()));
     }
@@ -172,6 +206,7 @@ public class TmdbGateway implements CatalogoPeliculas {
     // geenros y plataflormas
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.GENEROS, unless = "#result.isEmpty()")
     public List<Genero> generos() {
         var r = obtener("/genre/movie/list?language=es-AR", TmdbGenerosResponse.class);
         return r == null || r.genres() == null ? List.of()
@@ -179,6 +214,7 @@ public class TmdbGateway implements CatalogoPeliculas {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.PLATAFORMAS, unless = "#result.isEmpty()")
     public List<Plataforma> plataformas() {
         var r = obtener("/watch/providers/movie?language=es-AR&watch_region={r}",
                 TmdbProvidersResponse.class, region);
@@ -202,6 +238,7 @@ public class TmdbGateway implements CatalogoPeliculas {
     }
 
     @Override
+    @Cacheable(CacheConfig.DISPONIBILIDAD)
     public DisponibilidadStreaming disponibilidad(Long id) {
         try {
             var r = http.get().uri("/movie/{id}/watch/providers", id)
@@ -261,6 +298,7 @@ public class TmdbGateway implements CatalogoPeliculas {
     }
     //ficha de pelis
     @Override
+    @Cacheable(CacheConfig.FICHAS)
     public FichaPelicula obtenerFicha(Long id) {
         try {
             var r = http.get()

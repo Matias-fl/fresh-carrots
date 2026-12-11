@@ -393,13 +393,13 @@ sequenceDiagram
 ### Recuperación de contraseña
 
 1. `/recuperar-contrasenia` → `POST /auth/forgot-password`. El backend responde siempre el mismo mensaje (no revela si el email existe).
-2. Si existe, genera un token UUID válido por 15 minutos y manda un email con `http://localhost:5173/reset-password?token=…`.
+2. Si existe, invalida los enlaces pedidos antes, genera un token UUID válido por 15 minutos y, después de confirmar la transacción y en segundo plano, manda un email con `{APP_FRONTEND_URL}/reset-password?token=…`. Si el envío falla, solo queda en el log.
 3. `/reset-password` → `POST /auth/reset-password`. El token queda marcado como usado.
 
 ### Registrar una película vista
 
 1. En `/peliculas/:id` el usuario elige estrellas, escribe la reseña, la fecha de visionado (por defecto hoy, no puede ser futura) y si tiene spoilers.
-2. `POST /reviews` guarda la reseña con una copia de título, año y póster.
+2. `POST /reviews` guarda la reseña con una copia de título, año y póster, que el backend toma de TMDB a partir del `peliculaId` (no los acepta del cliente).
 3. La reseña aparece arriba de la lista y se recargan las estadísticas de la película.
 
 ### Editar el perfil
@@ -427,6 +427,8 @@ sequenceDiagram
 | `MAIL_PASSWORD` | Contraseña de aplicación de la cuenta SMTP. **Obligatoria; no tiene valor por defecto.** | — |
 | `JWT_SECRET` | Clave aleatoria para firmar los JWT. **Obligatoria; debe tener al menos 32 bytes y no tiene valor por defecto.** | — |
 | `AVATAR_DIRECTORY` | Carpeta donde se guardan los avatares. | `uploads/avatars` |
+| `APP_FRONTEND_URL` | Origen del frontend para el enlace del email de recuperación. | `http://localhost:5173` |
+| `SEED_DEMO_PASSWORD` | Contraseña de las cuentas demo que crea el seeder. Sin valor, se usa una aleatoria y nadie puede entrar a esas cuentas. | — |
 
 En lugar de exportarlas en cada terminal, se pueden escribir en un archivo `backend/.env` (formato `CLAVE=valor`, **sin comillas**), que el backend lee al arrancar (`spring.config.import` en `application.properties`). Ese archivo está en `.gitignore`: cada integrante tiene el suyo y nunca se sube. `JWT_SECRET` debe ser un secreto nuevo, aleatorio y de al menos 32 bytes; al cambiarlo, los JWT emitidos anteriormente dejan de ser válidos.
 

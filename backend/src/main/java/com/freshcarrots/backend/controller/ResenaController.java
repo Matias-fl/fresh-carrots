@@ -9,8 +9,8 @@ import com.freshcarrots.backend.controller.dto.response.ResenasPaginadasResponse
 import com.freshcarrots.backend.modelo.resena.Resena;
 import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
+import com.freshcarrots.backend.config.UsuarioActual;
 import com.freshcarrots.backend.servicios.ResenaService;
-import com.freshcarrots.backend.servicios.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
@@ -32,20 +32,17 @@ import java.util.Set;
 @RestController
 @RequestMapping("/api/reviews")
 public class ResenaController {
-    private final UsuarioService usuarioService;
     private final ResenaService resenaService;
 
-    public ResenaController(UsuarioService usuarioService, ResenaService resenaService) {
-        this.usuarioService = usuarioService;
+    public ResenaController(ResenaService resenaService) {
         this.resenaService = resenaService;
     }
 
     // POST /reviews
     @PostMapping
     public ResponseEntity<ResenaResponse> registrar(@Valid @RequestBody ResenaCreateRequest request,
-                                                    @RequestHeader("Authorization") String authHeader) {
-        Usuario usuario = usuarioService.recuperarPorToken(authHeader);
-        Resena creada = resenaService.registrar(usuario, request);
+                                                    @UsuarioActual Usuario actual) {
+        Resena creada = resenaService.registrar(actual, request);
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(creada.getId())
@@ -55,7 +52,7 @@ public class ResenaController {
 
     // GET /reviews/me
     @GetMapping("/me")
-    public PaginaResponse<ResenaResumenResponse> miDiario(@RequestHeader("Authorization") String authHeader,
+    public PaginaResponse<ResenaResumenResponse> miDiario(@UsuarioActual Usuario actual,
             @RequestParam(required = false) String orden,
             @RequestParam(required = false) String direccion,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
@@ -64,7 +61,7 @@ public class ResenaController {
             @RequestParam(required = false) Double calificacionMax,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        Long idDeUsuario = usuarioService.recuperarPorToken(authHeader).getId();
+        Long idDeUsuario = actual.getId();
         FiltroDiario filtro = new FiltroDiario(orden, direccion, fechaDesde, fechaHasta,
                 calificacionMin, calificacionMax);
         return PaginaResponse.desde(resenaService.listarDeUsuario(idDeUsuario, filtro, page, size)
@@ -73,14 +70,14 @@ public class ResenaController {
 
     // GET /reviews/{id}
     @GetMapping("/{id}")
-    public ResenaResponse detalle(@PathVariable Long id, @RequestHeader("Authorization") String authHeader) {
-        Long idDeUsuario = usuarioService.recuperarPorToken(authHeader).getId();
+    public ResenaResponse detalle(@PathVariable Long id, @UsuarioActual Usuario actual) {
+        Long idDeUsuario = actual.getId();
         return aRespuesta(resenaService.obtener(id, idDeUsuario), idDeUsuario);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> borrar(@PathVariable Long id, @RequestHeader("Authorization") String authHeader) {
-        Long idDeUsuario = usuarioService.recuperarPorToken(authHeader).getId();
+    public ResponseEntity<Void> borrar(@PathVariable Long id, @UsuarioActual Usuario actual) {
+        Long idDeUsuario = actual.getId();
         resenaService.borrar(id, idDeUsuario);
         return ResponseEntity.noContent().build();
     }
@@ -89,8 +86,8 @@ public class ResenaController {
     public PaginaResponse<ResenaResponse> porPelicula(@PathVariable Long peliculaId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        Long usuarioId = authHeader == null ? null : usuarioService.recuperarPorToken(authHeader).getId();
+            @UsuarioActual(required = false) Usuario actual) {
+        Long usuarioId = actual == null ? null : actual.getId();
         return PaginaResponse.desde(aRespuestas(resenaService.listarPorPelicula(peliculaId, page, size), usuarioId));
     }
 
@@ -98,8 +95,8 @@ public class ResenaController {
     public ResenasPaginadasResponse porUsuario(@PathVariable String usuario,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        Long usuarioId = authHeader == null ? null : usuarioService.recuperarPorToken(authHeader).getId();
+            @UsuarioActual(required = false) Usuario actual) {
+        Long usuarioId = actual == null ? null : actual.getId();
         return ResenasPaginadasResponse.desde(aRespuestas(resenaService.listarDeUsuarioPorNombre(usuario, page, size), usuarioId),
                 resenaService.contarMeGustaDeUsuario(usuario));
     }
@@ -111,14 +108,14 @@ public class ResenaController {
 
     @PutMapping("/{id}/me-gusta")
     public ResenaResponse meGusta(@PathVariable Long id, @RequestBody boolean meGusta,
-                                  @RequestHeader("Authorization") String authHeader) {
-        Long usuarioId = usuarioService.recuperarPorToken(authHeader).getId();
+                                  @UsuarioActual Usuario actual) {
+        Long usuarioId = actual.getId();
         return aRespuesta(resenaService.cambiarMeGusta(id, usuarioId, meGusta), usuarioId);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ResenaResponse> editarResena(@PathVariable Long id, @Valid @RequestBody ResenaUpdateRequest dto, @RequestHeader("Authorization") String authHeader) {
-        Long idDeUsuario = usuarioService.recuperarPorToken(authHeader).getId();
+    public ResponseEntity<ResenaResponse> editarResena(@PathVariable Long id, @Valid @RequestBody ResenaUpdateRequest dto, @UsuarioActual Usuario actual) {
+        Long idDeUsuario = actual.getId();
         Resena resenaActualizada = resenaService.actualizar(id, idDeUsuario, dto.texto(), dto.calificacion(), dto.spoiler());
         return ResponseEntity.ok(aRespuesta(resenaActualizada, idDeUsuario));
     }

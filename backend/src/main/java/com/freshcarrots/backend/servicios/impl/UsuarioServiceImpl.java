@@ -108,8 +108,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     @Override
-    public Usuario actualizarPerfil(String authHeader, PerfilUpdateRequest datos) {
-        Usuario usuario = recuperarPorToken(authHeader);
+    public Usuario actualizarPerfil(Usuario usuario, PerfilUpdateRequest datos) {
         String avatarAnterior = usuario.getAvatarUrl();
         usuario.setNombreVisible(datos.nombreVisible());
         usuario.setAvatarUrl(datos.avatarUrl());

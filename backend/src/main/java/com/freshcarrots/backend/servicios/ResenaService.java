@@ -3,6 +3,7 @@ package com.freshcarrots.backend.servicios;
 import com.freshcarrots.backend.controller.dto.request.ResenaCreateRequest;
 import com.freshcarrots.backend.controller.dto.response.EstadisticasResponse;
 import com.freshcarrots.backend.controller.dto.response.EstadisticasUsuarioResponse;
+import com.freshcarrots.backend.modelo.pelicula.PeliculaResumen;
 import com.freshcarrots.backend.modelo.resena.Resena;
 import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
@@ -14,6 +15,9 @@ public interface ResenaService {
     Resena cambiarMeGusta(Long id, Long usuarioId, boolean meGusta);
 
     Resena registrar(Usuario usuario, ResenaCreateRequest datos);
+
+    /** Para datos de película ya obtenidos del catálogo (el seeder): no vuelve a consultar TMDB. */
+    Resena registrar(Usuario usuario, ResenaCreateRequest datos, PeliculaResumen pelicula);
 
     List<Resena> listarDeUsuario(Long usuarioId);
 

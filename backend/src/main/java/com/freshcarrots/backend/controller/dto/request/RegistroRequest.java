@@ -4,13 +4,15 @@ import com.freshcarrots.backend.modelo.usuario.Usuario;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 public record RegistroRequest(
-        @NotBlank @Size(min = 3, max = 30) String username,
+        @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_.]{3,30}$",
+                message = "El usuario debe tener entre 3 y 30 caracteres: letras, números, punto o guion bajo.") String username,
         @NotBlank @Email String email,
         @NotBlank @Size(min = 6) String password
 ) {

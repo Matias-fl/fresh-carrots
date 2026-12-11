@@ -60,9 +60,9 @@ public class AuthControllerREST {
     public ResponseEntity<AvatarUploadResponse> subirAvatar(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestParam("archivo") MultipartFile archivo) {
-        usuarioService.recuperarPorToken(authHeader);
+        Usuario usuario = usuarioService.recuperarPorToken(authHeader);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new AvatarUploadResponse(avatars.guardar(archivo)));
+                .body(new AvatarUploadResponse(avatars.guardar(archivo, usuario.getId())));
     }
 
     @PostMapping("/forgot-password")

@@ -13,13 +13,20 @@ import com.freshcarrots.backend.servicios.impl.excepciones.TokenInvalidoExceptio
 import com.freshcarrots.backend.servicios.impl.excepciones.TokenRecuperacionInvalidoException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -27,17 +34,27 @@ import java.util.UUID;
 @Service
 @Transactional
 public class UsuarioServiceImpl implements UsuarioService {
+    private static final Logger log = LoggerFactory.getLogger(UsuarioServiceImpl.class);
+
     private final UsuarioDAO usuarioDAO;
     private final TokenRecuperacionDAO tokenRecuperacionDAO;
     private final JWTService jwtService;
+    private final AvatarStorage avatars;
+    private final TaskExecutor taskExecutor;
+    private final String frontendUrl;
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private JavaMailSender mailSender;
 
-    public UsuarioServiceImpl(UsuarioDAO usuarioDAO, TokenRecuperacionDAO tokenRecuperacionDAO, JWTService jwtService) {
+    public UsuarioServiceImpl(UsuarioDAO usuarioDAO, TokenRecuperacionDAO tokenRecuperacionDAO, JWTService jwtService,
+                              AvatarStorage avatars, TaskExecutor taskExecutor,
+                              @Value("${app.frontend-url}") String frontendUrl) {
         this.usuarioDAO = usuarioDAO;
         this.tokenRecuperacionDAO = tokenRecuperacionDAO;
         this.jwtService = jwtService;
+        this.avatars = avatars;
+        this.taskExecutor = taskExecutor;
+        this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
     @Autowired(required = false)
@@ -55,7 +72,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     private void validarNombreDeUsuarioNoRegistrado(String usuario) {
-        if (usuarioDAO.existsByUsuario(usuario)) {
+        if (usuarioDAO.existsByUsuarioIgnoreCase(usuario)) {
             throw new IdentificadorEnUsoException("El nombre de usuario dado ya está en uso.");
         }
     }
@@ -93,9 +110,19 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public Usuario actualizarPerfil(String authHeader, PerfilUpdateRequest datos) {
         Usuario usuario = recuperarPorToken(authHeader);
+        String avatarAnterior = usuario.getAvatarUrl();
         usuario.setNombreVisible(datos.nombreVisible());
         usuario.setAvatarUrl(datos.avatarUrl());
-        return usuarioDAO.save(usuario);
+        Usuario guardado = usuarioDAO.save(usuario);
+
+        var enUso = usuarioDAO.findAvatarsSubidos();
+        // Los archivos se tocan solo si el perfil quedó guardado.
+        despuesDelCommit(() -> {
+            avatars.confirmar(guardado.getId());
+            if (avatarAnterior != null && !avatarAnterior.equals(datos.avatarUrl())) avatars.borrar(avatarAnterior);
+            avatars.limpiarHuerfanos(enUso);
+        });
+        return guardado;
     }
 
     private void validarEncabezadoValido(String headerDeAutorizacion) {
@@ -111,6 +138,9 @@ public class UsuarioServiceImpl implements UsuarioService {
             return;
         }
 
+        // Solo sirve el último enlace pedido.
+        tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario).forEach(anterior -> anterior.setUsado(true));
+
         String tokenValue = UUID.randomUUID().toString();
         TokenRecuperacion token = new TokenRecuperacion();
         token.setUsuario(usuario);
@@ -118,11 +148,14 @@ public class UsuarioServiceImpl implements UsuarioService {
         token.setExpiracion(LocalDateTime.now().plusMinutes(15));
         tokenRecuperacionDAO.save(token);
 
-        enviarEmailRecuperacion(usuario.getEmail(), tokenValue);
+        // Fuera de la transacción y en otro hilo: el SMTP tarda segundos y su resultado no debe delatar si el email existe.
+        String destino = usuario.getEmail();
+        despuesDelCommit(() -> taskExecutor.execute(() -> enviarEmailRecuperacion(destino, tokenValue)));
     }
 
     private void enviarEmailRecuperacion(String email, String tokenValue) {
         if (mailSender == null) {
+            log.warn("No hay servidor de mail configurado: no se envió el email de recuperación.");
             return;
         }
         try {
@@ -130,7 +163,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(email);
             helper.setSubject("Recuperación de contraseña - Fresh Carrots");
-            String link = "http://localhost:5173/reset-password?token=" + tokenValue;
+            String link = frontendUrl + "/reset-password?token=" + tokenValue;
             helper.setText(
                 "Hiciste clic en \"Olvidé mi contraseña\".\n\n"
                 + "Hacé clic en el siguiente enlace para elegir una nueva contraseña:\n"
@@ -140,9 +173,22 @@ public class UsuarioServiceImpl implements UsuarioService {
                 false
             );
             mailSender.send(message);
-        } catch (MessagingException e) {
-            throw new RuntimeException("No se pudo enviar el email de recuperación.", e);
+        } catch (MessagingException | MailException e) {
+            log.error("No se pudo enviar el email de recuperación.", e);
         }
+    }
+
+    private static void despuesDelCommit(Runnable accion) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            accion.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                accion.run();
+            }
+        });
     }
 
     @Override

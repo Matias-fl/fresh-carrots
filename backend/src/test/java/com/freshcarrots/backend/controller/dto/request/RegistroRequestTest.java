@@ -18,6 +18,16 @@ class RegistroRequestTest {
     }
 
     @Test
+    void validaElFormatoDelNombreDeUsuario() {
+        for (String valido : new String[]{"ana", "Matias_88", "pablo.alvarez.2", "a".repeat(30)}) {
+            assertTrue(validator.validate(new RegistroRequest(valido, "a@b.com", "secreta")).isEmpty(), valido);
+        }
+        for (String invalido : new String[]{"ab", "a".repeat(31), "ana perez", "ana-perez", "matías", "ana@", "<script>", ""}) {
+            assertFalse(validator.validate(new RegistroRequest(invalido, "a@b.com", "secreta")).isEmpty(), invalido);
+        }
+    }
+
+    @Test
     void rechazaContraseniasDeMasDe72Bytes() {
         assertTrue(validator.validate(new RegistroRequest("ana", "a@b.com", "a".repeat(72))).isEmpty());
         // 37 "ñ" son 37 caracteres pero 74 bytes

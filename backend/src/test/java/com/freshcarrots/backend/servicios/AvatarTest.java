@@ -3,11 +3,11 @@ package com.freshcarrots.backend.servicios;
 import com.freshcarrots.backend.controller.AuthControllerREST;
 import com.freshcarrots.backend.controller.AvatarController;
 import com.freshcarrots.backend.controller.GlobalExceptionHandler;
+import com.freshcarrots.backend.config.UsuarioActualResolver;
 import com.freshcarrots.backend.controller.dto.request.PerfilUpdateRequest;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
 import com.freshcarrots.backend.servicios.impl.AvatarStorage;
 import com.freshcarrots.backend.servicios.impl.excepciones.AvatarInvalidoException;
-import com.freshcarrots.backend.servicios.impl.excepciones.TokenInvalidoException;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,7 +45,8 @@ class AvatarTest {
         when(usuarios.recuperarPorToken("Bearer prueba")).thenReturn(usuarioConId());
         var storage = new AvatarStorage(directory.toString());
         var mvc = MockMvcBuilders.standaloneSetup(new AuthControllerREST(usuarios, storage), new AvatarController(storage))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new UsuarioActualResolver(usuarios)).build();
         var bytes = imagen("png", 10);
         mvc.perform(multipart("/api/auth/me/avatar")
                         .file(new MockMultipartFile("archivo", "../../foto.png", "image/png", bytes))
@@ -93,11 +94,12 @@ class AvatarTest {
     @Test
     void rechazaSubidasSinSesionYNoCreaArchivos() throws Exception {
         var usuarios = mock(UsuarioService.class);
-        when(usuarios.recuperarPorToken(null)).thenThrow(new TokenInvalidoException("Falta sesión"));
         var mvc = MockMvcBuilders.standaloneSetup(new AuthControllerREST(usuarios, new AvatarStorage(directory.toString())))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new UsuarioActualResolver(usuarios)).build();
         mvc.perform(multipart("/api/auth/me/avatar").file(new MockMultipartFile("archivo", imagen("png", 10))))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.codigo").value("TOKEN_REQUERIDO"));
+        verifyNoInteractions(usuarios);
         try (var files = Files.list(directory)) { assertEquals(0, files.count()); }
     }
 
@@ -107,10 +109,11 @@ class AvatarTest {
         when(usuarios.recuperarPorToken(any())).thenReturn(usuarioConId());
         var storage = new AvatarStorage(directory.toString());
         var mvc = MockMvcBuilders.standaloneSetup(new AuthControllerREST(usuarios, storage), new AvatarController(storage))
-                .setControllerAdvice(new GlobalExceptionHandler()).build();
-        mvc.perform(multipart("/api/auth/me/avatar").file(new MockMultipartFile("archivo", "texto".getBytes())))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new UsuarioActualResolver(usuarios)).build();
+        mvc.perform(multipart("/api/auth/me/avatar").file(new MockMultipartFile("archivo", "texto".getBytes())).header("Authorization", "Bearer x"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(multipart("/api/auth/me/avatar")).andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/auth/me/avatar").header("Authorization", "Bearer x")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/avatars/inexistente.png")).andExpect(status().isNotFound());
         assertNull(storage.obtener("../application.properties"));
         assertNull(storage.obtener("/etc/passwd"));

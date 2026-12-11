@@ -1,4 +1,6 @@
 package com.freshcarrots.backend.client;
+
+import lombok.extern.slf4j.Slf4j;
 import com.freshcarrots.backend.modelo.pelicula.*;
 import com.freshcarrots.backend.config.CacheConfig;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +33,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 @Component
+@Slf4j
 public class TmdbGateway implements CatalogoPeliculas {
 
     private final RestClient http;
@@ -99,7 +102,10 @@ public class TmdbGateway implements CatalogoPeliculas {
         List<CompletableFuture<Boolean>> disponibles = peliculas.stream()
                 .map(p -> CompletableFuture.supplyAsync(() -> disponibleEn(p.id(), plataformas), PARALELO)
                         .completeOnTimeout(false, TIEMPO_DISPONIBILIDAD.toMillis(), TimeUnit.MILLISECONDS)
-                        .exceptionally(error -> false))
+                        .exceptionally(error -> {
+                            log.warn("No se pudo consultar la disponibilidad de la película {}: {}", p.id(), error.getMessage());
+                            return false;
+                        }))
                 .toList();
         List<PeliculaResumen> filtradas = IntStream.range(0, peliculas.size())
                 .filter(i -> disponibles.get(i).join())
@@ -164,6 +170,7 @@ public class TmdbGateway implements CatalogoPeliculas {
                             armarPosterUrl(m.posterPath())))
                     .toList();
         } catch (RestClientException e) {
+            log.warn("No se pudieron obtener las tendencias de TMDB: {}", e.getMessage());
             return List.of();
         }
     }
@@ -278,12 +285,6 @@ public class TmdbGateway implements CatalogoPeliculas {
         } catch (RestClientException e) {
             throw new CatalogoNoDisponibleException(e);
         }
-    }
-
-    private List<Plataforma> aPlataformas(List<TmdbProvidersResponse.Item> items) {
-        return items == null ? List.of() : items.stream()
-                .map(this::aPlataforma)
-                .toList();
     }
 
     private Plataforma aPlataforma(TmdbProvidersResponse.Item item) {

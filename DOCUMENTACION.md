@@ -339,14 +339,14 @@ Base: `http://localhost:8080/api`. 🔒 = requiere `Authorization: Bearer <token
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST 🔒 | `/reviews` | Crea una reseña `{ peliculaId, tituloPelicula, anioPelicula, posterUrl, calificacion, texto, spoiler, fecha }`. |
+| POST 🔒 | `/reviews` | Crea una reseña `{ peliculaId, calificacion, texto, spoiler, fecha }`. Título, año y póster los toma el backend de TMDB. |
 | GET 🔒 | `/reviews/me?orden&direccion&fechaDesde&fechaHasta&calificacionMin&calificacionMax&page&size` | Diario propio filtrado y ordenado, paginado (`size` 20 por defecto, máx. 50): `{ content, number, size, totalElements, totalPages }`. |
 | GET 🔒 | `/reviews/:id` | Detalle de una reseña propia. |
 | PUT 🔒 | `/reviews/:id` | Edita `{ calificacion, texto, spoiler }` (solo el autor). |
 | DELETE 🔒 | `/reviews/:id` | Borra (solo el autor). |
 | PUT 🔒 | `/reviews/:id/me-gusta` | Body `true`/`false`. |
 | GET (🔓) | `/reviews/pelicula/:peliculaId?page&size` | Reseñas de una película, paginadas (`size` 10 por defecto, máx. 50), con la misma forma de página. |
-| GET (🔓) | `/reviews/usuario/:usuario` | Reseñas de un usuario. |
+| GET (🔓) | `/reviews/usuario/:usuario?page&size` | Reseñas de un usuario, paginadas (`size` 10 por defecto, máx. 50), con la misma forma de página más `totalLikes`. |
 | GET | `/reviews/usuario/:usuario/estadisticas` | `{ totalResenas, porCalificacion }` del usuario. |
 
 ### Errores
@@ -357,9 +357,10 @@ Base: `http://localhost:8080/api`. 🔒 = requiere `Authorization: Bearer <token
 
 | Status | Códigos |
 |---|---|
-| 400 | `DATOS_INVALIDOS`, `PARAMETRO_INVALIDO`, `AVATAR_INVALIDO`, `ARCHIVO_REQUERIDO` |
-| 401 | `TOKEN_INVALIDO`, `CREDENCIALES_INVALIDAS`, `TOKEN_RECUPERACION_INVALIDO` |
-| 404 | `RESENA_NO_ENCONTRADA`, `PELICULA_NO_ENCONTRADA` |
+| 400 | `DATOS_INVALIDOS`, `PARAMETRO_INVALIDO`, `CUERPO_INVALIDO`, `AVATAR_INVALIDO`, `ARCHIVO_REQUERIDO` |
+| 401 | `TOKEN_REQUERIDO` (falta el header), `TOKEN_INVALIDO`, `CREDENCIALES_INVALIDAS`, `TOKEN_RECUPERACION_INVALIDO` |
+| 404 | `RESENA_NO_ENCONTRADA`, `PELICULA_NO_ENCONTRADA`, `RECURSO_NO_ENCONTRADO` |
+| 405 | `METODO_NO_PERMITIDO` |
 | 409 | `IDENTIFICADOR_EN_USO` |
 | 413 | `ARCHIVO_DEMASIADO_GRANDE` |
 | 429 | `DEMASIADOS_INTENTOS` (más de 10 POST en 5 minutos desde la misma IP a login, registro o recuperación de contraseña) |
@@ -533,6 +534,5 @@ Si algún paso falla, el PR queda marcado en rojo y no debería mergearse.
 
 ### Frontend
 
-- No hay paginación del lado del front en el diario ni en perfiles; con muchas reseñas convendría paginar o usar scroll infinito (hay trabajo en curso en la rama `feature/seeder`).
 - `MovieDetailPage` concentra mucha lógica (ficha, disponibilidad, reseñas, estadísticas, tráiler); se podría dividir en componentes más chicos.
 - El token se guarda en `localStorage` (ver D3). Una alternativa más robusta sería una cookie `HttpOnly`, que requiere cambios en el backend.

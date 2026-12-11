@@ -194,14 +194,15 @@ class ResenaServiceTest {
 
     @Test
     void seListanCorrectamenteTodasLasResenasQueHayanDeUnaPelicula() {
-        registrar(usuario, 603L, "Matrix", 4, null);
-        registrar(otroUsuario, 603L, "Matrix", 5, null);
+        // ID que TMDB no usa: en la base de desarrollo el seeder ya reseñó la 603.
+        registrar(usuario, 990_000_603L, "Matrix", 4, null);
+        registrar(otroUsuario, 990_000_603L, "Matrix", 5, null);
         registrar(usuario, 550L, "Fight Club", 5, null);
 
-        List<Resena> resenas = resenaService.listarPorPelicula(603L, 0, 50).getContent();
+        List<Resena> resenas = resenaService.listarPorPelicula(990_000_603L, 0, 50).getContent();
 
         assertEquals(2, resenas.size());
-        assertTrue(resenas.stream().allMatch(r -> r.getPeliculaId().equals(603L)));
+        assertTrue(resenas.stream().allMatch(r -> r.getPeliculaId().equals(990_000_603L)));
     }
 
     private static final PeliculaResumen MATRIX = new PeliculaResumen(603L, "Matrix", 1999, null);

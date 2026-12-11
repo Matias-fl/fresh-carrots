@@ -30,7 +30,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [visibleSpoilers, setVisibleSpoilers] = useState(() => new Set())
-  const ownProfile = (user?.username || user?.usuario || user?.nombreUsuario) === username
+  const ownProfile = (user?.username || user?.usuario || user?.nombreUsuario)?.toLowerCase() === username.toLowerCase()
   const nombreAlNavegar = location.state?.nombreVisible?.trim()
   const nombrePropio = ownProfile ? user?.nombreVisible?.trim() : null
   const nombreVisible = reviews[0]?.nombreVisible?.trim()
@@ -94,7 +94,7 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className={styles.page}>
+    <section className={styles.page}>
       <Link to={location.state?.from || '/'} className={styles.back}>← {location.state?.from ? 'Volver a la película' : 'Volver al catálogo'}</Link>
       <header className={styles.header}>
         <div className={styles.avatar}>{(nombreVisible || 'U').charAt(0).toUpperCase()}</div>
@@ -134,6 +134,6 @@ export default function UserProfilePage() {
           <button type="button" disabled={loading || page + 1 >= currentData.totalPages} onClick={() => goToPage(page + 1)}>Siguiente</button>
         </nav>
       )}
-    </main>
+    </section>
   )
 }

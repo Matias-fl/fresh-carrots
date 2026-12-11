@@ -11,7 +11,7 @@ import java.util.Map;
 public class HealthController {
 
     @GetMapping("/ping")
-    public Map ping() {
+    public Map<String, String> ping() {
         return Map.of(
             "status", "OK",
             "message", "¡Conexión exitosa entre React y Spring Boot!"

@@ -1,2 +1,4 @@
 /.idea/
+# Avatares subidos: se guardan relativos al directorio desde donde se arranca el backend.
+/uploads/
 /backend/uploads/

@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -39,12 +38,10 @@ class PerfilTest {
         Usuario usuario = new Usuario("matias", "matias@example.com", "hash");
         usuario.setId(7L);
         usuario.setAvatarUrl("/api/avatars/anterior.png");
-        when(jwt.extraerIDDeUsuario("token")).thenReturn(7L);
-        when(usuarios.findById(7L)).thenReturn(Optional.of(usuario));
         when(usuarios.save(usuario)).thenReturn(usuario);
         when(usuarios.findAvatarsSubidos()).thenReturn(List.of("/api/avatars/nuevo.png"));
 
-        servicio.actualizarPerfil("Bearer token", new PerfilUpdateRequest("Matías", "https://example.com/nuevo.png"));
+        servicio.actualizarPerfil(usuario, new PerfilUpdateRequest("Matías", "https://example.com/nuevo.png"));
 
         verify(avatars).confirmar(7L);
         verify(avatars).borrar("/api/avatars/anterior.png");
@@ -55,11 +52,9 @@ class PerfilTest {
     void siElAvatarNoCambiaNoLoBorra() {
         Usuario usuario = new Usuario("matias", "matias@example.com", "hash");
         usuario.setAvatarUrl("https://example.com/a.png");
-        when(jwt.extraerIDDeUsuario("token")).thenReturn(7L);
-        when(usuarios.findById(7L)).thenReturn(Optional.of(usuario));
         when(usuarios.save(usuario)).thenReturn(usuario);
 
-        servicio.actualizarPerfil("Bearer token", new PerfilUpdateRequest("Otro nombre", "https://example.com/a.png"));
+        servicio.actualizarPerfil(usuario, new PerfilUpdateRequest("Otro nombre", "https://example.com/a.png"));
 
         verify(avatars, never()).borrar(any());
     }
@@ -68,11 +63,9 @@ class PerfilTest {
     void guardaSoloElPerfilIdentificadoPorElTokenSinCambiarCredenciales() {
         Usuario usuario = new Usuario("matias", "matias@example.com", "hash-existente");
         usuario.setId(7L);
-        when(jwt.extraerIDDeUsuario("token")).thenReturn(7L);
-        when(usuarios.findById(7L)).thenReturn(Optional.of(usuario));
         when(usuarios.save(usuario)).thenReturn(usuario);
 
-        Usuario resultado = servicio.actualizarPerfil("Bearer token",
+        Usuario resultado = servicio.actualizarPerfil(usuario,
                 new PerfilUpdateRequest("  Matías  ", " https://example.com/avatar.png "));
 
         assertEquals("Matías", resultado.getNombreVisible());
@@ -87,18 +80,14 @@ class PerfilTest {
     void permiteEliminarElAvatar() {
         Usuario usuario = new Usuario("matias", "matias@example.com", "hash");
         usuario.setAvatarUrl("https://example.com/anterior.png");
-        when(jwt.extraerIDDeUsuario("token")).thenReturn(7L);
-        when(usuarios.findById(7L)).thenReturn(Optional.of(usuario));
         when(usuarios.save(usuario)).thenReturn(usuario);
-        assertNull(servicio.actualizarPerfil("Bearer token", new PerfilUpdateRequest("Matías", " ")).getAvatarUrl());
+        assertNull(servicio.actualizarPerfil(usuario, new PerfilUpdateRequest("Matías", " ")).getAvatarUrl());
     }
 
     @Test
-    void sinSesionNoGuardaCambios() {
-        assertThrows(TokenInvalidoException.class,
-                () -> servicio.actualizarPerfil(null, new PerfilUpdateRequest("Matías", null)));
-        assertThrows(TokenInvalidoException.class,
-                () -> servicio.actualizarPerfil("token", new PerfilUpdateRequest("Matías", null)));
+    void unEncabezadoSinBearerNoLlegaAConsultarElUsuario() {
+        // @UsuarioActual resuelve el usuario con recuperarPorToken antes de llamar a actualizarPerfil.
+        assertThrows(TokenInvalidoException.class, () -> servicio.recuperarPorToken("token"));
         verifyNoInteractions(usuarios, jwt);
     }
 

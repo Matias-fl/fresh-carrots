@@ -9,6 +9,7 @@ import com.freshcarrots.backend.controller.dto.response.LoginResponse;
 import com.freshcarrots.backend.controller.dto.response.UsuarioResponse;
 import com.freshcarrots.backend.modelo.usuario.Sesion;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
+import com.freshcarrots.backend.config.UsuarioActual;
 import com.freshcarrots.backend.servicios.UsuarioService;
 import com.freshcarrots.backend.servicios.impl.AvatarStorage;
 import com.freshcarrots.backend.controller.dto.response.AvatarUploadResponse;
@@ -44,23 +45,21 @@ public class AuthControllerREST {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UsuarioResponse> me(@RequestHeader(value = "Authorization", required = false) String authHeader) {
-        Usuario usuario = usuarioService.recuperarPorToken(authHeader);
+    public ResponseEntity<UsuarioResponse> me(@UsuarioActual Usuario usuario) {
         return ResponseEntity.ok(UsuarioResponse.desdeModelo(usuario));
     }
 
     @PutMapping("/me")
     public ResponseEntity<UsuarioResponse> actualizarPerfil(
-            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @UsuarioActual Usuario usuario,
             @Valid @RequestBody PerfilUpdateRequest request) {
-        return ResponseEntity.ok(UsuarioResponse.desdeModelo(usuarioService.actualizarPerfil(authHeader, request)));
+        return ResponseEntity.ok(UsuarioResponse.desdeModelo(usuarioService.actualizarPerfil(usuario, request)));
     }
 
     @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AvatarUploadResponse> subirAvatar(
-            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @UsuarioActual Usuario usuario,
             @RequestParam("archivo") MultipartFile archivo) {
-        Usuario usuario = usuarioService.recuperarPorToken(authHeader);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new AvatarUploadResponse(avatars.guardar(archivo, usuario.getId())));
     }

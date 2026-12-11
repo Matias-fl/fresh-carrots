@@ -23,10 +23,9 @@ const schema = z.object({
 })
 
 export default function RegisterPage() {
-  const { register: createAccount } = useAuth()
+  const { register: createAccount, login } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState(false)
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema) })
 
   const onSubmit = async (data) => {
@@ -35,10 +34,16 @@ export default function RegisterPage() {
     setError('')
     try {
       await createAccount(payload)
-      setSuccess(true)
-      setTimeout(() => navigate('/login'), 900)
     } catch (err) {
       setError(getErrorMessage(err, 'No pudimos crear la cuenta.'))
+      return
+    }
+    try {
+      await login({ email: payload.email, password: payload.password })
+      navigate('/diario', { replace: true })
+    } catch {
+      // La cuenta ya quedó creada: si el login automático falla, que entre a mano.
+      navigate('/login', { replace: true })
     }
   }
 
@@ -52,7 +57,6 @@ export default function RegisterPage() {
           <p>Armá tu diario y llevá el registro de cada película.</p>
         </div>
         {error && <Alert>{error}</Alert>}
-        {success && <Alert type="success">Cuenta creada. Te llevamos al inicio de sesión…</Alert>}
         <form onSubmit={handleSubmit(onSubmit)} className={styles.form} noValidate>
           <label>
             Usuario

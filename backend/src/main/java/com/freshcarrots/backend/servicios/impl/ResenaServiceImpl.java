@@ -20,10 +20,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +45,8 @@ public class ResenaServiceImpl implements ResenaService {
     }
 
     @Override
+    // Sin transacción: la consulta a TMDB no retiene una conexión de la base; save() abre la suya.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Resena registrar(Usuario usuario, ResenaCreateRequest datos) {
         FichaPelicula ficha = catalogo.obtenerFicha(datos.peliculaId());
         return registrar(usuario, datos, new PeliculaResumen(ficha.id(), ficha.titulo(), ficha.anio(), ficha.posterUrl()));
@@ -137,13 +139,13 @@ public class ResenaServiceImpl implements ResenaService {
 
     @Override
     public List<Resena> listarDeUsuarioPorNombre(String usuario) {
-        return resenaDAO.findByUsuario_UsuarioOrderByFechaResenaDescIdDesc(usuario);
+        return resenaDAO.findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(usuario);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Resena> listarDeUsuarioPorNombre(String usuario, int pagina, int tamanio) {
-        return resenaDAO.findByUsuario_UsuarioOrderByFechaResenaDescIdDesc(
+        return resenaDAO.findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(
                 usuario, PageRequest.of(pagina, tamanio));
     }
 
@@ -170,23 +172,8 @@ public class ResenaServiceImpl implements ResenaService {
 
     @Override
     public EstadisticasUsuarioResponse obtenerEstadisticasDeUsuario(String usuario) {
-        List<ConteoCalificacion> conteos = resenaDAO.contarPorCalificacionDeUsuario(usuario);
-        Map<Double, Integer> distribucion = new LinkedHashMap<>();
-
-        for (int i = 1; i <= 10; i++) {
-            distribucion.put(i * 0.5, 0); // llena con 0 todas las calificaciones posibles (0.5, 1.0, ... ,5.0)
-        }
-
-        int total = 0;
-
-        for (ConteoCalificacion conteo : conteos) {
-            double calificacion = conteo.getCalificacion();
-            int cantidad = Math.toIntExact(conteo.getCantidad());
-
-            distribucion.put(calificacion, cantidad);
-            total += cantidad;
-        }
-
+        Map<Double, Integer> distribucion = ConteoCalificacion.distribucion(resenaDAO.contarPorCalificacionDeUsuario(usuario));
+        int total = distribucion.values().stream().mapToInt(Integer::intValue).sum();
         return new EstadisticasUsuarioResponse(total, distribucion);
     }
 

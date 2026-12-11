@@ -12,6 +12,7 @@ import com.freshcarrots.backend.servicios.ResenaService;
 import com.freshcarrots.backend.servicios.UsuarioService;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.CommandLineRunner;
@@ -47,6 +48,7 @@ import java.util.UUID;
 /** Carga de datos para la demo. Toda la generación y persistencia está en este archivo. */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class Seeder implements CommandLineRunner {
     private static final int BATCHES = 10;
@@ -180,7 +182,7 @@ public class Seeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        System.out.println("[Seeder] Comprobando datos iniciales...");
+        log.info("Comprobando datos iniciales...");
         // Guarda el estado sin una entidad ni un DAO exclusivos del seeder.
         jdbc.execute("CREATE TABLE IF NOT EXISTS cargas_seeder (nombre VARCHAR(255) PRIMARY KEY, completada_en TIMESTAMP)");
         jdbc.execute("CREATE INDEX IF NOT EXISTS idx_resenas_pelicula_usuario ON resenas (pelicula_id, usuario_id)");
@@ -188,11 +190,11 @@ public class Seeder implements CommandLineRunner {
         transaccion.executeWithoutResult(estado -> actualizarPresentacion());
         transaccion.executeWithoutResult(estado -> completarComentariosDemo());
         if (cargaCompletada(CARGA)) {
-            System.out.println("[Seeder] reseñas: 100% (carga ya guardada; no se consulta TMDB ni se regeneran datos)");
+            log.info("reseñas: 100% (carga ya guardada; no se consulta TMDB ni se regeneran datos)");
             return;
         }
         if (token.isBlank()) {
-            System.out.println("[Seeder] Carga pendiente: falta el token de TMDB que usa el catálogo del backend.");
+            log.warn("Carga pendiente: falta el token de TMDB que usa el catálogo del backend.");
             return;
         }
         // La red se consulta antes de escribir y fuera de las transacciones de PostgreSQL.
@@ -200,7 +202,7 @@ public class Seeder implements CommandLineRunner {
         try {
             peliculas = cargarPeliculas();
         } catch (CatalogoNoDisponibleException ex) {
-            System.out.println("[Seeder] TMDB no está disponible. El backend continúa; la carga se reintentará en el próximo arranque.");
+            log.warn("TMDB no está disponible. El backend continúa; la carga se reintentará en el próximo arranque.");
             return;
         }
         List<Long> usuarios = transaccion.execute(estado -> prepararUsuarios());
@@ -209,8 +211,8 @@ public class Seeder implements CommandLineRunner {
         int creadas = crearPorLotes("reseñas", peliculas.size(), pendientes::next,
                 lote -> transaccion.execute(estado -> poblarPeliculas(lote, usuarios, hoy)));
         marcarCargaCompletada(CARGA);
-        System.out.println("[Seeder] " + creadas + " reseñas nuevas guardadas para " + peliculas.size() + " películas.");
-        System.out.println("[Seeder] Carga finalizada. Los próximos arranques reutilizarán estos datos.");
+        log.info("" + creadas + " reseñas nuevas guardadas para " + peliculas.size() + " películas.");
+        log.info("Carga finalizada. Los próximos arranques reutilizarán estos datos.");
     }
 
     /**
@@ -258,7 +260,7 @@ public class Seeder implements CommandLineRunner {
             }
             famosas.accept(++revisadas);
         }
-        System.out.println("[Seeder] Catálogo preparado: " + peliculas.size() + " películas únicas entre populares, mejor calificadas y famosas.");
+        log.info("Catálogo preparado: " + peliculas.size() + " películas únicas entre populares, mejor calificadas y famosas.");
         return peliculas;
     }
 
@@ -306,7 +308,7 @@ public class Seeder implements CommandLineRunner {
         }
         if (peliculas.size() < cantidad) {
             // El ranking puede cambiar entre páginas; TMDB no permite superar la página 500.
-            System.out.println("[Seeder] Listado agotado: " + peliculas.size() + " películas únicas en " + etapa + ".");
+            log.info("Listado agotado: " + peliculas.size() + " películas únicas en " + etapa + ".");
         }
         progreso.accept(cantidad);
         return peliculas;
@@ -321,7 +323,7 @@ public class Seeder implements CommandLineRunner {
                         || ex.getCause() instanceof RestClientResponseException respuesta
                         && (respuesta.getStatusCode().is5xxServerError() || respuesta.getStatusCode().value() == 429);
                 if (!transitorio || intento >= 3) throw ex;
-                System.out.println("[Seeder] Consulta TMDB interrumpida; reintentando (" + (intento + 1) + "/3)...");
+                log.warn("Consulta TMDB interrumpida; reintentando (" + (intento + 1) + "/3)...");
                 try {
                     Thread.sleep(intento * 1000L);
                 } catch (InterruptedException interrupcion) {
@@ -348,7 +350,7 @@ public class Seeder implements CommandLineRunner {
                         + "WHERE r.usuario.id IN :usuarios AND LOCATE(CONCAT('[Demo] «', r.tituloPelicula, '»: '), r.texto) = 1")
                 .setParameter("usuarios", ids).executeUpdate();
         marcarCargaCompletada(PRESENTACION);
-        System.out.println("[Seeder] Presentación actualizada: nombres ficticios y " + actualizadas + " reseñas sin prefijo.");
+        log.info("Presentación actualizada: nombres ficticios y " + actualizadas + " reseñas sin prefijo.");
         return actualizadas;
     }
 
@@ -414,7 +416,7 @@ public class Seeder implements CommandLineRunner {
             entityManager.clear();
         }
         marcarCargaCompletada(carga);
-        System.out.println("[Seeder] " + completadas + " comentarios demo vacíos completados.");
+        log.info("" + completadas + " comentarios demo vacíos completados.");
     }
 
     // Una transacción por lote: las reseñas y sus me gusta se confirman juntos.
@@ -495,12 +497,12 @@ public class Seeder implements CommandLineRunner {
     /** Progreso de una etapa en pasos de diez, sin una clase auxiliar. */
     private static IntConsumer progreso(String etapa, int total) {
         int[] ultimo = {0};
-        System.out.println("[Seeder] " + etapa + ": 0%");
+        log.info("" + etapa + ": 0%");
         return procesados -> {
             int porcentaje = total == 0 ? 100 : (int) (procesados * 100L / total);
             while (ultimo[0] + 10 <= porcentaje) {
                 ultimo[0] += 10;
-                System.out.println("[Seeder] " + etapa + ": " + ultimo[0] + "%");
+                log.info("" + etapa + ": " + ultimo[0] + "%");
             }
         };
     }

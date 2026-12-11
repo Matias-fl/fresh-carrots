@@ -1,5 +1,6 @@
 package com.freshcarrots.backend.servicios.impl;
 
+import lombok.extern.slf4j.Slf4j;
 import com.freshcarrots.backend.servicios.impl.excepciones.AvatarInvalidoException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
+@Slf4j
 public class AvatarStorage {
     private static final long MAX_BYTES = 2 * 1024 * 1024;
     private static final String PREFIJO = "/api/avatars/";
@@ -93,6 +95,7 @@ public class AvatarStorage {
             Files.deleteIfExists(directory.resolve(nombre));
         } catch (IOException e) {
             // Un archivo que no se pudo borrar se reintenta en la próxima limpieza de huérfanos.
+            log.warn("No se pudo borrar el avatar {}: {}", nombre, e.getMessage());
         }
     }
 

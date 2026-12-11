@@ -114,7 +114,8 @@ class ResenaControllerTest {
                 .andExpect(jsonPath("$.content[0].text").value("Reseña 10"));
 
         mvc.perform(get("/api/reviews/me").param("size", "51").header("Authorization", bearer(autora)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.startsWith("size: ")));
     }
 
     @Test

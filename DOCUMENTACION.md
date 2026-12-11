@@ -362,6 +362,7 @@ Base: `http://localhost:8080/api`. 🔒 = requiere `Authorization: Bearer <token
 | 404 | `RESENA_NO_ENCONTRADA`, `PELICULA_NO_ENCONTRADA` |
 | 409 | `IDENTIFICADOR_EN_USO` |
 | 413 | `ARCHIVO_DEMASIADO_GRANDE` |
+| 429 | `DEMASIADOS_INTENTOS` (más de 10 POST en 5 minutos desde la misma IP a login, registro o recuperación de contraseña) |
 | 500 | `ERROR_INTERNO` |
 | 503 | `CATALOGO_NO_DISPONIBLE` |
 
@@ -422,7 +423,8 @@ sequenceDiagram
 | Variable | Para qué | Por defecto |
 |---|---|---|
 | `TMDB_API_TOKEN` | Token de lectura (v4) de TMDB. **Obligatoria** para el catálogo. | — |
-| `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | Conexión a PostgreSQL. | `jdbc:postgresql://localhost:5432/FreshCarrots`, `postgres`, `root` |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | Conexión a PostgreSQL. | `jdbc:postgresql://localhost:5432/FreshCarrots`, `postgres`, `root` |
+| `APP_CORS_ORIGINS` | Orígenes del frontend que pueden llamar a la API, separados por coma. | `http://localhost:5173` |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` | Configuración SMTP para la recuperación de contraseña. | `smtp.gmail.com`, `587`, `support.freshcarrots@gmail.com` |
 | `MAIL_PASSWORD` | Contraseña de aplicación de la cuenta SMTP. **Obligatoria; no tiene valor por defecto.** | — |
 | `JWT_SECRET` | Clave aleatoria para firmar los JWT. **Obligatoria; debe tener al menos 32 bytes y no tiene valor por defecto.** | — |
@@ -523,13 +525,10 @@ Si algún paso falla, el PR queda marcado en rojo y no debería mergearse.
 ### Seguridad (prioridad alta)
 
 - **Credenciales expuestas:** algunas credenciales se subieron al repositorio anteriormente; deben considerarse comprometidas y revocarse o rotarse.
-- **CORS** está configurado con `@CrossOrigin` en cada controller (y `PeliculaController` acepta cualquier origen). Conviene centralizarlo en una configuración global con el origen leído de una variable de entorno.
-- El link del email de recuperación tiene `http://localhost:5173` fijo; debería ser configurable.
 
 ### Backend
 
 - `ResenaUpdateRequest` no acepta `fecha`, así que la fecha de visionado no se puede corregir al editar una reseña.
-- No hay *rate limiting* en login ni en recuperación de contraseña.
 
 ### Frontend
 

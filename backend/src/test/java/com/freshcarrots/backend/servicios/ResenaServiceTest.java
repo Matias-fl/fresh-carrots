@@ -198,7 +198,7 @@ class ResenaServiceTest {
         registrar(otroUsuario, 603L, "Matrix", 5, null);
         registrar(usuario, 550L, "Fight Club", 5, null);
 
-        List<Resena> resenas = resenaService.listarPorPelicula(603L);
+        List<Resena> resenas = resenaService.listarPorPelicula(603L, 0, 50).getContent();
 
         assertEquals(2, resenas.size());
         assertTrue(resenas.stream().allMatch(r -> r.getPeliculaId().equals(603L)));

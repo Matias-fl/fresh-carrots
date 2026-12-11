@@ -19,7 +19,7 @@ describe('reviewsApi.mine', () => {
   it('omite los filtros vacíos', async () => {
     const get = vi.spyOn(http, 'get').mockResolvedValue({ data: [] })
     await reviewsApi.mine({ orden: 'calificacion', direccion: 'desc', fechaDesde: '', calificacionMin: undefined })
-    expect(get).toHaveBeenCalledWith('/reviews/me', { params: { orden: 'calificacion', direccion: 'desc' } })
+    expect(get).toHaveBeenCalledWith('/reviews/me', { params: { orden: 'calificacion', direccion: 'desc', page: 0, size: 20 } })
   })
 })
 

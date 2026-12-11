@@ -8,6 +8,7 @@ import { StarRating } from '../components/movies/StarRating'
 import { ReviewEditDialog } from '../components/reviews/ReviewEditDialog'
 import { ReviewLikeButton } from '../components/reviews/ReviewLikeButton'
 import { Alert } from '../components/common/Alert'
+import { Button } from '../components/common/Button'
 import { RatingHistogram } from '../components/stats/RatingHistogram'
 import { getErrorMessage } from '../utils/errors'
 import { todayIsoDate } from '../utils/format'
@@ -71,6 +72,8 @@ export default function MovieDetailPage() {
   const [reviews, setReviews] = useState([])
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [reviewsError, setReviewsError] = useState('')
+  const [reviewsPage, setReviewsPage] = useState({ number: 0, totalPages: 0 })
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false)
   const [submittingReview, setSubmittingReview] = useState(false)
   const [editingReview, setEditingReview] = useState(null)
   const [savingEdit, setSavingEdit] = useState(false)
@@ -102,8 +105,8 @@ export default function MovieDetailPage() {
         try {
           const movieReviews = await reviewsApi.byMovie(id)
           if (!cancelled) {
-            const uniqueReviews = new Map((Array.isArray(movieReviews) ? movieReviews : []).map(mapReview).map((review) => [review.id, review]))
-            setReviews([...uniqueReviews.values()])
+            setReviews((movieReviews?.content ?? []).map(mapReview))
+            setReviewsPage({ number: 0, totalPages: movieReviews?.totalPages ?? 0 })
           }
         } catch (reviewError) {
           console.error('No se pudieron cargar las reseñas de la película:', reviewError)
@@ -128,6 +131,21 @@ export default function MovieDetailPage() {
 
     return () => { cancelled = true }
   }, [id, isAuthenticated, user?.username, user?.usuario])
+
+  const loadMoreReviews = async () => {
+    setLoadingMoreReviews(true)
+    try {
+      const next = reviewsPage.number + 1
+      const data = await reviewsApi.byMovie(id, next)
+      // Una reseña recién publicada ya está arriba y puede reaparecer en la página siguiente.
+      setReviews((current) => [...current, ...(data?.content ?? []).map(mapReview).filter((r) => !current.some((c) => c.id === r.id))])
+      setReviewsPage({ number: next, totalPages: data?.totalPages ?? 0 })
+    } catch (err) {
+      setReviewsError(getErrorMessage(err, 'No se pudieron cargar más reseñas.'))
+    } finally {
+      setLoadingMoreReviews(false)
+    }
+  }
 
   const loadStatistics = useCallback(async (movieId, isCurrent = () => true) => {
     if (isCurrent()) {
@@ -453,6 +471,11 @@ export default function MovieDetailPage() {
                 )}
               </div>
             ))
+          )}
+          {!reviewsLoading && !reviewsError && reviewsPage.number + 1 < reviewsPage.totalPages && (
+            <Button variant="secondary" onClick={loadMoreReviews} disabled={loadingMoreReviews}>
+              {loadingMoreReviews ? 'Cargando...' : 'Ver más reseñas'}
+            </Button>
           )}
         </div>
       </section>

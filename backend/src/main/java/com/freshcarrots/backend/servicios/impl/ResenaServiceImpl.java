@@ -11,6 +11,7 @@ import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.resena.ResenaNoEncontradaException;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
 import com.freshcarrots.backend.persistencia.ConteoCalificacion;
+import com.freshcarrots.backend.persistencia.ConteoMeGusta;
 import com.freshcarrots.backend.persistencia.ResenaDAO;
 import com.freshcarrots.backend.servicios.ResenaService;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,10 @@ import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.hibernate.Hibernate;
 
 @Service
 @Transactional
@@ -67,6 +72,12 @@ public class ResenaServiceImpl implements ResenaService {
 
     @Override
     public List<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro) {
+        return listarDeUsuario(usuarioId, filtro, 0, Integer.MAX_VALUE).getContent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro, int pagina, int tamanio) {
         Specification<Resena> especificacion = (raiz, consulta, cb) -> {
             List<Predicate> condiciones = new ArrayList<>();
             condiciones.add(cb.equal(raiz.get("usuario").get("id"), usuarioId));
@@ -94,7 +105,7 @@ public class ResenaServiceImpl implements ResenaService {
             orden = orden.ignoreCase();
         }
         // Un mismo valor se desempata siempre por ID para mantener un resultado estable.
-        return resenaDAO.findAll(especificacion, Sort.by(orden, Sort.Order.desc("id")));
+        return resenaDAO.findAll(especificacion, PageRequest.of(pagina, tamanio, Sort.by(orden, Sort.Order.desc("id"))));
     }
 
     @Override
@@ -104,8 +115,24 @@ public class ResenaServiceImpl implements ResenaService {
     }
 
     @Override
-    public List<Resena> listarPorPelicula(Long peliculaId) {
-        return resenaDAO.findByPeliculaIdConUsuario(peliculaId);
+    @Transactional(readOnly = true)
+    public Page<Resena> listarPorPelicula(Long peliculaId, int pagina, int tamanio) {
+        return resenaDAO.findByPeliculaIdConUsuario(peliculaId, PageRequest.of(pagina, tamanio));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> contarMeGusta(Collection<Long> resenaIds) {
+        if (resenaIds.isEmpty()) return Map.of();
+        return resenaDAO.contarMeGusta(resenaIds).stream()
+                .collect(Collectors.toMap(ConteoMeGusta::getResenaId, ConteoMeGusta::getCantidad));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> conMeGustaDe(Collection<Long> resenaIds, Long usuarioId) {
+        if (usuarioId == null || resenaIds.isEmpty()) return Set.of();
+        return Set.copyOf(resenaDAO.idsConMeGustaDe(resenaIds, usuarioId));
     }
 
     @Override
@@ -172,6 +199,8 @@ public class ResenaServiceImpl implements ResenaService {
         }
         if (meGusta) resena.getMeGusta().add(usuarioId);
         else resena.getMeGusta().remove(usuarioId);
+        // El autor se muestra en la respuesta, que se arma fuera de esta transacción.
+        Hibernate.initialize(resena.getUsuario());
         return resena;
     }
 

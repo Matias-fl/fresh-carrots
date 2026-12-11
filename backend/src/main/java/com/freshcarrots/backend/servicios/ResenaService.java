@@ -8,7 +8,10 @@ import com.freshcarrots.backend.modelo.resena.Resena;
 import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 
 public interface ResenaService {
@@ -23,11 +26,19 @@ public interface ResenaService {
 
     List<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro);
 
+    Page<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro, int pagina, int tamanio);
+
     Resena obtener(Long id, Long usuarioId);
 
     void borrar(Long id, Long usuarioId);
 
-    List<Resena> listarPorPelicula(Long peliculaId);
+    Page<Resena> listarPorPelicula(Long peliculaId, int pagina, int tamanio);
+
+    /** Cantidad de "me gusta" por reseña; las que no tienen ninguno no aparecen. */
+    Map<Long, Long> contarMeGusta(Collection<Long> resenaIds);
+
+    /** De las reseñas dadas, a cuáles les dio "me gusta" el usuario. */
+    Set<Long> conMeGustaDe(Collection<Long> resenaIds, Long usuarioId);
 
     List<Resena> listarDeUsuarioPorNombre(String usuario);
 

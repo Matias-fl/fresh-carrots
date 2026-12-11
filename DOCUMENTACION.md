@@ -340,12 +340,12 @@ Base: `http://localhost:8080/api`. 🔒 = requiere `Authorization: Bearer <token
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST 🔒 | `/reviews` | Crea una reseña `{ peliculaId, tituloPelicula, anioPelicula, posterUrl, calificacion, texto, spoiler, fecha }`. |
-| GET 🔒 | `/reviews/me?orden&direccion&fechaDesde&fechaHasta&calificacionMin&calificacionMax` | Diario propio filtrado y ordenado. |
+| GET 🔒 | `/reviews/me?orden&direccion&fechaDesde&fechaHasta&calificacionMin&calificacionMax&page&size` | Diario propio filtrado y ordenado, paginado (`size` 20 por defecto, máx. 50): `{ content, number, size, totalElements, totalPages }`. |
 | GET 🔒 | `/reviews/:id` | Detalle de una reseña propia. |
 | PUT 🔒 | `/reviews/:id` | Edita `{ calificacion, texto, spoiler }` (solo el autor). |
 | DELETE 🔒 | `/reviews/:id` | Borra (solo el autor). |
 | PUT 🔒 | `/reviews/:id/me-gusta` | Body `true`/`false`. |
-| GET (🔓) | `/reviews/pelicula/:peliculaId` | Reseñas de una película. |
+| GET (🔓) | `/reviews/pelicula/:peliculaId?page&size` | Reseñas de una película, paginadas (`size` 10 por defecto, máx. 50), con la misma forma de página. |
 | GET (🔓) | `/reviews/usuario/:usuario` | Reseñas de un usuario. |
 | GET | `/reviews/usuario/:usuario/estadisticas` | `{ totalResenas, porCalificacion }` del usuario. |
 
@@ -431,6 +431,7 @@ sequenceDiagram
 | `AVATAR_DIRECTORY` | Carpeta donde se guardan los avatares. | `uploads/avatars` |
 | `APP_FRONTEND_URL` | Origen del frontend para el enlace del email de recuperación. | `http://localhost:5173` |
 | `SEED_DEMO_PASSWORD` | Contraseña de las cuentas demo que crea el seeder. Sin valor, se usa una aleatoria y nadie puede entrar a esas cuentas. | — |
+| `SEED_PELICULAS` | Películas populares que siembra el primer arranque (se suma un 10 % de mejor calificadas). Cambiarlo no vuelve a sembrar una base ya cargada. | `500` |
 
 En lugar de exportarlas en cada terminal, se pueden escribir en un archivo `backend/.env` (formato `CLAVE=valor`, **sin comillas**), que el backend lee al arrancar (`spring.config.import` en `application.properties`). Ese archivo está en `.gitignore`: cada integrante tiene el suyo y nunca se sube. `JWT_SECRET` debe ser un secreto nuevo, aleatorio y de al menos 32 bytes; al cambiarlo, los JWT emitidos anteriormente dejan de ser válidos.
 

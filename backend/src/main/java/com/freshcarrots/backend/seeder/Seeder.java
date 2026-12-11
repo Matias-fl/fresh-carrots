@@ -50,8 +50,6 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class Seeder implements CommandLineRunner {
     private static final int BATCHES = 10;
-    private static final int CANTIDAD_PELICULAS = 10_000;
-    private static final int MEJOR_CALIFICADAS = 1000;
     // IDs de TMDB: clásicos, animación, sagas y cine internacional. Se consultan los títulos reales.
     private static final List<Long> FAMOSAS = List.of(
             278L, 238L, 240L, 424L, 155L, 680L, 13L, 550L, 603L, 27205L, 157336L,
@@ -176,6 +174,9 @@ public class Seeder implements CommandLineRunner {
     // Sin SEED_DEMO_PASSWORD las cuentas demo quedan con una contraseña aleatoria: nadie puede entrar.
     @Value("${app.seed.demo-password:}")
     private String passwordDemo;
+    // Películas populares a sembrar; se suma un décimo de mejor calificadas. 10.000 replica la carga completa.
+    @Value("${app.seed.peliculas:500}")
+    private int cantidadPeliculas;
 
     @Override
     public void run(String... args) {
@@ -243,9 +244,9 @@ public class Seeder implements CommandLineRunner {
         factory.setReadTimeout(Duration.ofSeconds(5));
         RestClient http = RestClient.builder().baseUrl(apiUrl).requestFactory(factory)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token).build();
-        Map<Long, PeliculaResumen> peliculas = cargarListado("películas populares", CANTIDAD_PELICULAS,
+        Map<Long, PeliculaResumen> peliculas = cargarListado("películas populares", cantidadPeliculas,
                 pagina -> consultarListado(http, "/discover/movie", pagina));
-        var mejorCalificadas = cargarListado("películas mejor calificadas", MEJOR_CALIFICADAS,
+        var mejorCalificadas = cargarListado("películas mejor calificadas", Math.max(1, cantidadPeliculas / 10),
                 pagina -> consultarListado(http, "/movie/top_rated", pagina));
         mejorCalificadas.forEach(peliculas::putIfAbsent);
         IntConsumer famosas = progreso("películas famosas", FAMOSAS.size());

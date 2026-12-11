@@ -94,7 +94,7 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className={styles.page}>
+    <section className={styles.page}>
       <Link to={location.state?.from || '/'} className={styles.back}>← {location.state?.from ? 'Volver a la película' : 'Volver al catálogo'}</Link>
       <header className={styles.header}>
         <div className={styles.avatar}>{(nombreVisible || 'U').charAt(0).toUpperCase()}</div>
@@ -134,6 +134,6 @@ export default function UserProfilePage() {
           <button type="button" disabled={loading || page + 1 >= currentData.totalPages} onClick={() => goToPage(page + 1)}>Siguiente</button>
         </nav>
       )}
-    </main>
+    </section>
   )
 }

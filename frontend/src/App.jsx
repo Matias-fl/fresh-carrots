@@ -38,8 +38,9 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/registro" element={<RegisterPage />} />
                 <Route path="/recuperar-contrasenia" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
               </Route>
+              {/* El enlace del email tiene que funcionar aunque haya una sesión abierta en este navegador. */}
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/diario" element={<DiaryPage />} />
               </Route>

@@ -11,7 +11,8 @@ import { getErrorMessage } from '../utils/errors'
 import styles from '../styles/Auth.module.css'
 
 const schema = z.object({
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.'),
+  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.')
+    .refine((p) => new TextEncoder().encode(p).length <= 72, 'La contraseña es demasiado larga (máximo 72 caracteres).'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Las contraseñas no coinciden.',

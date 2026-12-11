@@ -8,7 +8,8 @@ import java.util.Optional;
 
 @Repository
 public interface UsuarioDAO extends JpaRepository<Usuario, Long> {
-    Optional<Usuario> findByEmail(String email);
-    boolean existsByEmail(String email);
+    // IgnoreCase: cuentas creadas antes de normalizar el email pueden tener mayúsculas
+    Optional<Usuario> findByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCase(String email);
     boolean existsByUsuario(String usuario);
 }

@@ -61,14 +61,14 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     private void validarEmailNoRegistrado(String email){
-        if (usuarioDAO.existsByEmail(email)) {
+        if (usuarioDAO.existsByEmailIgnoreCase(email)) {
             throw new IdentificadorEnUsoException("El email dado ya se encuentra registrado.");
         }
     }
 
     @Override
     public Sesion autenticar(String email, String contrasenia) {
-        Usuario usuario = usuarioDAO.findByEmail(email).orElseThrow(() -> new CredencialesInvalidasException("Email o contraseña incorrectos."));
+        Usuario usuario = usuarioDAO.findByEmailIgnoreCase(email).orElseThrow(() -> new CredencialesInvalidasException("Email o contraseña incorrectos."));
 
         validarContraseniaCorrecta(contrasenia, usuario.getContrasenia());
         String token = jwtService.generarToken(usuario);
@@ -106,7 +106,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     public void solicitarRecuperacion(String email) {
-        Usuario usuario = usuarioDAO.findByEmail(email).orElse(null);
+        Usuario usuario = usuarioDAO.findByEmailIgnoreCase(email).orElse(null);
         if (usuario == null) {
             return;
         }

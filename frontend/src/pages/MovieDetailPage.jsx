@@ -268,7 +268,8 @@ export default function MovieDetailPage() {
     })
 
   const streamingPlatforms = availablePlatforms.length > 4 ? availablePlatforms.slice(0, 3) : availablePlatforms
-  const isInTheaters = streamingPlatforms.length === 0 || (Number(movie.anio) >= currentYear && !(availability?.suscripcion?.length > 0))
+  // Solo estrenos del año sin suscripción; sin datos de disponibilidad (cargando o error) no se muestra
+  const isInTheaters = availability != null && Number(movie.anio) >= currentYear && !(availability.suscripcion?.length > 0)
 
   return (
     <div className={styles.container}>

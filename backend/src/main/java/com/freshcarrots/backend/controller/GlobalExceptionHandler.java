@@ -17,9 +17,45 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import com.freshcarrots.backend.servicios.impl.excepciones.AvatarInvalidoException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    // 404
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorDTO> handlerRutaInexistente(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorDTO("RECURSO_NO_ENCONTRADO", "La ruta solicitada no existe."));
+    }
+
+    // 405
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorDTO> handlerMetodoNoPermitido(HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new ErrorDTO("METODO_NO_PERMITIDO", "El método " + ex.getMethod() + " no está permitido en esta ruta."));
+    }
+
+    // 401: el único header obligatorio de la API es Authorization
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErrorDTO> handlerFaltaHeader(MissingRequestHeaderException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorDTO("TOKEN_REQUERIDO", "Falta el header " + ex.getHeaderName() + "."));
+    }
+
+    // 400
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorDTO> handlerCuerpoIlegible(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorDTO("CUERPO_INVALIDO", "El cuerpo del pedido falta o no es un JSON válido."));
+    }
+
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ErrorDTO> parametrosInvalidos(HandlerMethodValidationException ex) {
         return ResponseEntity.badRequest().body(new ErrorDTO("PARAMETRO_INVALIDO",
@@ -114,6 +150,7 @@ public class GlobalExceptionHandler {
     // 500
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDTO> handlerErrorInesperado(Exception ex) {
+        log.error("Error inesperado", ex);
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorDTO("ERROR_INTERNO", "Ocurrió un error interno en el servidor."));

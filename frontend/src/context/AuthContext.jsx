@@ -20,7 +20,9 @@ export function AuthProvider({ children }) {
         setUser(currentUser)
         storage.setUser(currentUser)
       })
-      .catch(() => {
+      .catch((error) => {
+        // Un error de red o un 5xx (por ejemplo, el backend despertando) no invalida la sesión
+        if (error?.response?.status !== 401) return
         storage.clearSession()
         setUser(null)
         setToken(null)

@@ -33,10 +33,20 @@ describe('rutas protegidas', () => {
 
   it('descarta un token que el backend rechaza y vuelve al login', async () => {
     storage.setToken('token-vencido')
-    vi.spyOn(authApi, 'me').mockRejectedValue(new Error('401'))
+    vi.spyOn(authApi, 'me').mockRejectedValue({ response: { status: 401 } })
     renderAt('/diario')
     expect(await screen.findByText('Pantalla de login')).toBeInTheDocument()
     expect(storage.getToken()).toBeNull()
+  })
+
+  it('conserva la sesión si /auth/me falla por un error de red', async () => {
+    storage.setToken('token-valido')
+    storage.setUser({ id: 1, username: 'ana' })
+    vi.spyOn(authApi, 'me').mockRejectedValue(new Error('Network Error'))
+    renderAt('/diario')
+    expect(await screen.findByText('Mi diario')).toBeInTheDocument()
+    expect(storage.getToken()).toBe('token-valido')
+    storage.clearSession()
   })
 
   it('un usuario logueado no ve el login', async () => {

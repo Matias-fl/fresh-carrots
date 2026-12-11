@@ -13,7 +13,8 @@ import styles from '../styles/Auth.module.css'
 const schema = z.object({
   username: z.string().min(3, 'El usuario debe tener al menos 3 caracteres.').max(30),
   email: z.string().email('Ingresá un email válido.'),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.'),
+  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.')
+    .refine((p) => new TextEncoder().encode(p).length <= 72, 'La contraseña es demasiado larga (máximo 72 caracteres).'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   path: ['confirmPassword'],

@@ -23,7 +23,6 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -170,23 +169,8 @@ public class ResenaServiceImpl implements ResenaService {
 
     @Override
     public EstadisticasUsuarioResponse obtenerEstadisticasDeUsuario(String usuario) {
-        List<ConteoCalificacion> conteos = resenaDAO.contarPorCalificacionDeUsuario(usuario);
-        Map<Double, Integer> distribucion = new LinkedHashMap<>();
-
-        for (int i = 1; i <= 10; i++) {
-            distribucion.put(i * 0.5, 0); // llena con 0 todas las calificaciones posibles (0.5, 1.0, ... ,5.0)
-        }
-
-        int total = 0;
-
-        for (ConteoCalificacion conteo : conteos) {
-            double calificacion = conteo.getCalificacion();
-            int cantidad = Math.toIntExact(conteo.getCantidad());
-
-            distribucion.put(calificacion, cantidad);
-            total += cantidad;
-        }
-
+        Map<Double, Integer> distribucion = ConteoCalificacion.distribucion(resenaDAO.contarPorCalificacionDeUsuario(usuario));
+        int total = distribucion.values().stream().mapToInt(Integer::intValue).sum();
         return new EstadisticasUsuarioResponse(total, distribucion);
     }
 

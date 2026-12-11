@@ -17,11 +17,8 @@ public record ResenaResponse(
         boolean spoiler,
         LocalDate fecha, int cantidadMeGusta, boolean meGusta) {
 
-    public static ResenaResponse desde(Resena r) {
-        return desde(r, null);
-    }
-
-    public static ResenaResponse desde(Resena r, Long usuarioId) {
+    // Los "me gusta" llegan ya contados: leer r.getMeGusta() por reseña sería una consulta extra por cada una.
+    public static ResenaResponse desde(Resena r, long cantidadMeGusta, boolean meGusta) {
         return new ResenaResponse(
                 r.getId(),
                 r.getUsuario().getUsuario(),
@@ -33,7 +30,6 @@ public record ResenaResponse(
                 r.getCalificacion(),
                 r.getTexto(),
                 r.isSpoiler(),
-                r.getFechaResena(), r.getMeGusta().size(),
-                usuarioId != null && r.getMeGusta().contains(usuarioId));
+                r.getFechaResena(), Math.toIntExact(cantidadMeGusta), meGusta);
     }
 }

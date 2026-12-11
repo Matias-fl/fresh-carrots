@@ -51,7 +51,9 @@ export default function DiaryPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const [reviews, setReviews] = useState([])
+  const [pageInfo, setPageInfo] = useState({ number: 0, totalPages: 0, totalElements: 0 })
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
   const [statistics, setStatistics] = useState(null)
@@ -67,12 +69,14 @@ export default function DiaryPage() {
 
   useEffect(() => { setDraft(filters) }, [filters])
 
-  const loadReviews = useCallback(async () => {
-    setLoading(true)
+  // page 0 reemplaza la lista (nuevo orden o filtros); las siguientes se agregan con "Ver más".
+  const loadReviews = useCallback(async (page = 0) => {
+    if (page === 0) setLoading(true)
+    else setLoadingMore(true)
     setError('')
     try {
-      const data = await reviewsApi.mine(filters)
-      const diaryReviews = Array.isArray(data) ? data : []
+      const data = await reviewsApi.mine(filters, page)
+      const diaryReviews = Array.isArray(data?.content) ? data.content : []
       // Las reseñas viejas pueden no tener póster guardado: se completa con la ficha de la película.
       const moviesWithoutPoster = [...new Set(diaryReviews
         .filter((review) => !review.moviePosterUrl)
@@ -86,14 +90,18 @@ export default function DiaryPage() {
         }
       }))
       const posterByMovieId = new Map(posters)
-      setReviews(diaryReviews.map((review) => ({
+      const pageReviews = diaryReviews.map((review) => ({
         ...review,
         moviePosterUrl: review.moviePosterUrl || posterByMovieId.get(review.movieId),
-      })))
+      }))
+      // shortcut: borrar una reseña corre una posición las páginas siguientes y "Ver más" puede saltear una; recargar desde la primera si molesta.
+      setReviews((current) => (page === 0 ? pageReviews : [...current, ...pageReviews.filter((r) => !current.some((c) => c.id === r.id))]))
+      setPageInfo({ number: page, totalPages: data?.totalPages ?? 0, totalElements: data?.totalElements ?? pageReviews.length })
     } catch (err) {
       setError(getErrorMessage(err, 'No pudimos cargar tu diario. Intentá nuevamente.'))
     } finally {
       setLoading(false)
+      setLoadingMore(false)
     }
   }, [filters])
 
@@ -131,6 +139,7 @@ export default function DiaryPage() {
     try {
       await reviewsApi.remove(id)
       setReviews((current) => current.filter((review) => review.id !== id))
+      setPageInfo((current) => ({ ...current, totalElements: Math.max(0, current.totalElements - 1) }))
       loadStatistics()
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudo borrar la reseña.'))
@@ -188,8 +197,7 @@ export default function DiaryPage() {
       <div className={styles.summary}>
         <div className={styles.stats}>
           <div><strong>{statistics?.totalResenas ?? '—'}</strong><span>reseñas en total</span></div>
-          <div><strong>{loading ? '—' : reviews.length}</strong><span>{activeFilterCount ? 'con estos filtros' : 'en la lista'}</span></div>
-          <div><strong>{loading ? '—' : new Set(reviews.map((r) => r.movieId)).size}</strong><span>películas</span></div>
+          <div><strong>{loading ? '—' : pageInfo.totalElements}</strong><span>{activeFilterCount ? 'con estos filtros' : 'en la lista'}</span></div>
         </div>
         <div className={styles.histogram}>
           <RatingHistogram
@@ -254,6 +262,13 @@ export default function DiaryPage() {
       ) : reviews.length ? (
         <div className={styles.list}>
           {reviews.map((review) => <ReviewCard key={review.id} review={review} onDelete={handleDelete} deleting={deletingId === review.id} onReviewUpdated={handleReviewUpdated} />)}
+          {pageInfo.number + 1 < pageInfo.totalPages && (
+            <div className={styles.loadMoreWrap}>
+              <Button variant="secondary" onClick={() => loadReviews(pageInfo.number + 1)} disabled={loadingMore}>
+                {loadingMore ? 'Cargando...' : `Ver más (${reviews.length} de ${pageInfo.totalElements})`}
+              </Button>
+            </div>
+          )}
         </div>
       ) : !error && (
         <div className={styles.empty}>

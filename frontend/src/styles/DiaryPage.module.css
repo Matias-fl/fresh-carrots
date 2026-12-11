@@ -27,6 +27,7 @@
 .stats strong { font-size: 24px; }
 .stats span { color: var(--muted); font-size: 12px; }
 .list { display: grid; gap: 12px; }
+.loadMoreWrap { display: flex; justify-content: center; margin-top: 12px; }
 .skeleton { height: 180px; border-radius: 12px; background: #1b1917; animation: pulse 1.2s infinite alternate; }
 .empty { min-height: 330px; display: grid; place-items: center; align-content: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; text-align: center; }
 .emptyIcon { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,176,96,.08); color: var(--green-soft); }

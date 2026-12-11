@@ -19,8 +19,13 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,7 +42,7 @@ class AvatarTest {
     @Test
     void subeUnaFotoSinModificarElPerfilHastaGuardarYPermiteVerla() throws Exception {
         var usuarios = mock(UsuarioService.class);
-        when(usuarios.recuperarPorToken("Bearer prueba")).thenReturn(new Usuario());
+        when(usuarios.recuperarPorToken("Bearer prueba")).thenReturn(usuarioConId());
         var storage = new AvatarStorage(directory.toString());
         var mvc = MockMvcBuilders.standaloneSetup(new AuthControllerREST(usuarios, storage), new AvatarController(storage))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -59,7 +64,7 @@ class AvatarTest {
     @Test
     void aceptaJpegYLaRutaDevueltaEsValidaParaGuardarElPerfil() throws Exception {
         var storage = new AvatarStorage(directory.toString());
-        String url = storage.guardar(new MockMultipartFile("archivo", "foto.jpg", "image/jpeg", imagen("jpg", 10)));
+        String url = storage.guardar(new MockMultipartFile("archivo", "foto.jpg", "image/jpeg", imagen("jpg", 10)), 1L);
         assertTrue(url.endsWith(".png"));
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             assertTrue(factory.getValidator().validate(new PerfilUpdateRequest("Matías", url)).isEmpty());
@@ -71,18 +76,18 @@ class AvatarTest {
     void rechazaArchivosFalsosVaciosYDemasiadoGrandes() {
         var storage = new AvatarStorage(directory.toString());
         assertThrows(AvatarInvalidoException.class, () -> storage.guardar(
-                new MockMultipartFile("archivo", "foto.png", "image/png", "<svg>no es png</svg>".getBytes())));
+                new MockMultipartFile("archivo", "foto.png", "image/png", "<svg>no es png</svg>".getBytes()), 1L));
         assertThrows(AvatarInvalidoException.class, () -> storage.guardar(
-                new MockMultipartFile("archivo", new byte[0])));
+                new MockMultipartFile("archivo", new byte[0]), 1L));
         assertThrows(AvatarInvalidoException.class, () -> storage.guardar(
-                new MockMultipartFile("archivo", new byte[2 * 1024 * 1024 + 1])));
+                new MockMultipartFile("archivo", new byte[2 * 1024 * 1024 + 1]), 1L));
     }
 
     @Test
     void rechazaDimensionesExcesivas() throws Exception {
         var storage = new AvatarStorage(directory.toString());
         var file = new MockMultipartFile("archivo", "grande.png", "image/png", imagen("png", 2049));
-        assertThrows(AvatarInvalidoException.class, () -> storage.guardar(file));
+        assertThrows(AvatarInvalidoException.class, () -> storage.guardar(file, 1L));
     }
 
     @Test
@@ -99,6 +104,7 @@ class AvatarTest {
     @Test
     void reportaArchivoInvalidoOFaltanteYNoPermiteLeerOtrasRutas() throws Exception {
         var usuarios = mock(UsuarioService.class);
+        when(usuarios.recuperarPorToken(any())).thenReturn(usuarioConId());
         var storage = new AvatarStorage(directory.toString());
         var mvc = MockMvcBuilders.standaloneSetup(new AuthControllerREST(usuarios, storage), new AvatarController(storage))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -108,5 +114,64 @@ class AvatarTest {
         mvc.perform(get("/api/avatars/inexistente.png")).andExpect(status().isNotFound());
         assertNull(storage.obtener("../application.properties"));
         assertNull(storage.obtener("/etc/passwd"));
+    }
+
+    @Test
+    void cadaUsuarioTieneComoMaximoUnAvatarPendiente() throws Exception {
+        var storage = new AvatarStorage(directory.toString());
+        String primero = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 1L);
+        String deOtro = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 2L);
+        String segundo = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 1L);
+
+        assertNull(storage.obtener(nombre(primero)));
+        assertNotNull(storage.obtener(nombre(segundo)));
+        assertNotNull(storage.obtener(nombre(deOtro)));
+    }
+
+    @Test
+    void limpiaSoloHuerfanosViejosSinTocarLosUsadosPendientesNiRecientes() throws Exception {
+        var storage = new AvatarStorage(directory.toString());
+        String enUso = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 1L);
+        String huerfano = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 2L);
+        String pendiente = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 3L);
+        String reciente = storage.guardar(new MockMultipartFile("archivo", imagen("png", 10)), 4L);
+        storage.confirmar(1L);
+        storage.confirmar(2L);
+        storage.confirmar(4L);
+        Path ajeno = Files.writeString(directory.resolve("notas.txt"), "no es un avatar");
+        var haceDosHoras = FileTime.from(Instant.now().minus(Duration.ofHours(2)));
+        for (String url : new String[]{enUso, huerfano, pendiente}) {
+            Files.setLastModifiedTime(directory.resolve(nombre(url)), haceDosHoras);
+        }
+        Files.setLastModifiedTime(ajeno, haceDosHoras);
+
+        storage.limpiarHuerfanos(List.of(enUso));
+
+        assertNotNull(storage.obtener(nombre(enUso)));
+        assertNull(storage.obtener(nombre(huerfano)));
+        assertNotNull(storage.obtener(nombre(pendiente)));
+        assertNotNull(storage.obtener(nombre(reciente)));
+        assertTrue(Files.exists(ajeno));
+    }
+
+    @Test
+    void borrarIgnoraUrlsExternasYRutasAjenas() throws Exception {
+        var storage = new AvatarStorage(directory.toString());
+        Path ajeno = Files.writeString(directory.resolve("secreto.png"), "x");
+        storage.borrar("https://example.com/a.png");
+        storage.borrar("/api/avatars/../secreto.png");
+        storage.borrar("/api/avatars/secreto.png");
+        storage.borrar(null);
+        assertTrue(Files.exists(ajeno));
+    }
+
+    private static String nombre(String url) {
+        return url.substring(url.lastIndexOf('/') + 1);
+    }
+
+    private static Usuario usuarioConId() {
+        var usuario = new Usuario();
+        usuario.setId(1L);
+        return usuario;
     }
 }

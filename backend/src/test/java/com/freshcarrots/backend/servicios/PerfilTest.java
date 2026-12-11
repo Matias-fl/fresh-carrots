@@ -5,6 +5,7 @@ import com.freshcarrots.backend.controller.dto.response.UsuarioResponse;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
 import com.freshcarrots.backend.persistencia.TokenRecuperacionDAO;
 import com.freshcarrots.backend.persistencia.UsuarioDAO;
+import com.freshcarrots.backend.servicios.impl.AvatarStorage;
 import com.freshcarrots.backend.servicios.impl.JWTService;
 import com.freshcarrots.backend.servicios.impl.UsuarioServiceImpl;
 import com.freshcarrots.backend.servicios.impl.excepciones.TokenInvalidoException;
@@ -12,6 +13,7 @@ import jakarta.validation.Validation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,13 +22,46 @@ import static org.mockito.Mockito.*;
 class PerfilTest {
     private UsuarioDAO usuarios;
     private JWTService jwt;
+    private AvatarStorage avatars;
     private UsuarioService servicio;
 
     @BeforeEach
     void preparar() {
         usuarios = mock(UsuarioDAO.class);
         jwt = mock(JWTService.class);
-        servicio = new UsuarioServiceImpl(usuarios, mock(TokenRecuperacionDAO.class), jwt);
+        avatars = mock(AvatarStorage.class);
+        servicio = new UsuarioServiceImpl(usuarios, mock(TokenRecuperacionDAO.class), jwt, avatars, Runnable::run,
+                "http://localhost:5173");
+    }
+
+    @Test
+    void alCambiarElAvatarBorraElAnteriorYLimpiaHuerfanos() {
+        Usuario usuario = new Usuario("matias", "matias@example.com", "hash");
+        usuario.setId(7L);
+        usuario.setAvatarUrl("/api/avatars/anterior.png");
+        when(jwt.extraerIDDeUsuario("token")).thenReturn(7L);
+        when(usuarios.findById(7L)).thenReturn(Optional.of(usuario));
+        when(usuarios.save(usuario)).thenReturn(usuario);
+        when(usuarios.findAvatarsSubidos()).thenReturn(List.of("/api/avatars/nuevo.png"));
+
+        servicio.actualizarPerfil("Bearer token", new PerfilUpdateRequest("Matías", "https://example.com/nuevo.png"));
+
+        verify(avatars).confirmar(7L);
+        verify(avatars).borrar("/api/avatars/anterior.png");
+        verify(avatars).limpiarHuerfanos(List.of("/api/avatars/nuevo.png"));
+    }
+
+    @Test
+    void siElAvatarNoCambiaNoLoBorra() {
+        Usuario usuario = new Usuario("matias", "matias@example.com", "hash");
+        usuario.setAvatarUrl("https://example.com/a.png");
+        when(jwt.extraerIDDeUsuario("token")).thenReturn(7L);
+        when(usuarios.findById(7L)).thenReturn(Optional.of(usuario));
+        when(usuarios.save(usuario)).thenReturn(usuario);
+
+        servicio.actualizarPerfil("Bearer token", new PerfilUpdateRequest("Otro nombre", "https://example.com/a.png"));
+
+        verify(avatars, never()).borrar(any());
     }
 
     @Test

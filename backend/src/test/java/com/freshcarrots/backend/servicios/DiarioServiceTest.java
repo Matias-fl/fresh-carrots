@@ -2,6 +2,7 @@ package com.freshcarrots.backend.servicios;
 
 import com.freshcarrots.backend.controller.dto.request.ResenaCreateRequest;
 import com.freshcarrots.backend.modelo.resena.FiltroDiario;
+import com.freshcarrots.backend.modelo.pelicula.PeliculaResumen;
 import com.freshcarrots.backend.modelo.resena.Resena;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
 import org.junit.jupiter.api.BeforeEach;
@@ -179,7 +180,7 @@ class DiarioServiceTest {
 
     private Resena registrar(Usuario duenio, String titulo, double calificacion, LocalDate fecha) {
         return resenaService.registrar(duenio,
-                new ResenaCreateRequest(603L, titulo, 1999, null, false, calificacion, "Texto", fecha));
+                new ResenaCreateRequest(603L, false, calificacion, "Texto", fecha), new PeliculaResumen(603L, titulo, 1999, null));
     }
 
     @Test

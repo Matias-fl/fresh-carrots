@@ -20,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -44,6 +45,8 @@ public class ResenaServiceImpl implements ResenaService {
     }
 
     @Override
+    // Sin transacción: la consulta a TMDB no retiene una conexión de la base; save() abre la suya.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Resena registrar(Usuario usuario, ResenaCreateRequest datos) {
         FichaPelicula ficha = catalogo.obtenerFicha(datos.peliculaId());
         return registrar(usuario, datos, new PeliculaResumen(ficha.id(), ficha.titulo(), ficha.anio(), ficha.posterUrl()));
@@ -136,13 +139,13 @@ public class ResenaServiceImpl implements ResenaService {
 
     @Override
     public List<Resena> listarDeUsuarioPorNombre(String usuario) {
-        return resenaDAO.findByUsuario_UsuarioOrderByFechaResenaDescIdDesc(usuario);
+        return resenaDAO.findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(usuario);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<Resena> listarDeUsuarioPorNombre(String usuario, int pagina, int tamanio) {
-        return resenaDAO.findByUsuario_UsuarioOrderByFechaResenaDescIdDesc(
+        return resenaDAO.findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(
                 usuario, PageRequest.of(pagina, tamanio));
     }
 

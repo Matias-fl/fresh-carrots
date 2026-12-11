@@ -30,7 +30,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [visibleSpoilers, setVisibleSpoilers] = useState(() => new Set())
-  const ownProfile = (user?.username || user?.usuario || user?.nombreUsuario) === username
+  const ownProfile = (user?.username || user?.usuario || user?.nombreUsuario)?.toLowerCase() === username.toLowerCase()
   const nombreAlNavegar = location.state?.nombreVisible?.trim()
   const nombrePropio = ownProfile ? user?.nombreVisible?.trim() : null
   const nombreVisible = reviews[0]?.nombreVisible?.trim()

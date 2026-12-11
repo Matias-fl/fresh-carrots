@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class ResenaDAOTest {
+    // ID que TMDB no usa: la base de desarrollo tiene reseñas del seeder para películas reales como 603 (Matrix).
+    private static final long PELICULA_SIN_RESENAS = 990_000_603L;
 
     @Autowired
     private ResenaDAO resenaDAO;
@@ -25,9 +27,9 @@ class ResenaDAOTest {
     @Test
     void seRecuperaAMemoriaUnUsuarioJuntoConSuResena() {
         Usuario usuario = usuarioDAO.saveAndFlush(new Usuario("Usuario", "usuario@email.com", "123456"));
-        resenaDAO.saveAndFlush(new Resena(usuario, 603L, "Titulo", 1999, null, false, 4, "texto", LocalDate.now()));
+        resenaDAO.saveAndFlush(new Resena(usuario, PELICULA_SIN_RESENAS, "Titulo", 1999, null, false, 4, "texto", LocalDate.now()));
 
-        Resena resenaPersistida = resenaDAO.findByPeliculaIdConUsuario(603L, Pageable.unpaged()).getContent().getFirst();
+        Resena resenaPersistida = resenaDAO.findByPeliculaIdConUsuario(PELICULA_SIN_RESENAS, Pageable.unpaged()).getContent().getFirst();
 
         assertNotNull(resenaPersistida.getUsuario().getId());
         assertEquals("Usuario", resenaPersistida.getUsuario().getUsuario());
@@ -37,23 +39,23 @@ class ResenaDAOTest {
     @Test
     void seRecuperanSoloLasResenasDeLaPeliculaIndicada() {
         Usuario usuario = usuarioDAO.saveAndFlush(new Usuario("Usuario", "usuario@email.com", "123456"));
-        resenaDAO.saveAndFlush(new Resena(usuario, 603L, "Primer pelicula", 1999, null, false, 3, "", LocalDate.now()));
+        resenaDAO.saveAndFlush(new Resena(usuario, PELICULA_SIN_RESENAS, "Primer pelicula", 1999, null, false, 3, "", LocalDate.now()));
         resenaDAO.saveAndFlush(new Resena(usuario, 550L, "Segunda pelicula", 1999, null, false, 3, "", LocalDate.now()));
 
-        List<Resena> resenasPersistidasDePelicula = resenaDAO.findByPeliculaIdConUsuario(603L, Pageable.unpaged()).getContent();
+        List<Resena> resenasPersistidasDePelicula = resenaDAO.findByPeliculaIdConUsuario(PELICULA_SIN_RESENAS, Pageable.unpaged()).getContent();
 
         assertEquals(1, resenasPersistidasDePelicula.size());
-        assertEquals(603L, resenasPersistidasDePelicula.getFirst().getPeliculaId());
+        assertEquals(PELICULA_SIN_RESENAS, resenasPersistidasDePelicula.getFirst().getPeliculaId());
     }
 
     @Test
     void seRecuperanResenasOrdenadasPorFechaYConDesempatePorId() {
         Usuario usuario = usuarioDAO.saveAndFlush(new Usuario("Usuario", "usuario@email.com", "123456"));
-        Resena resenaDeAntigua = resenaDAO.saveAndFlush(new Resena(usuario, 603L, "Pelicula", 1955, null, false, 5, "", LocalDate.now()));
-        Resena resenaDeReciente = resenaDAO.saveAndFlush(new Resena(usuario, 603L, "Pelicula", 1955, null, false, 4, "", LocalDate.now()));
-        Resena resenaDeRecienteConMenorId = resenaDAO.saveAndFlush(new Resena(usuario, 603L, "Pelicula", 1955, null, false, 3, "", LocalDate.now()));
+        Resena resenaDeAntigua = resenaDAO.saveAndFlush(new Resena(usuario, PELICULA_SIN_RESENAS, "Pelicula", 1955, null, false, 5, "", LocalDate.now()));
+        Resena resenaDeReciente = resenaDAO.saveAndFlush(new Resena(usuario, PELICULA_SIN_RESENAS, "Pelicula", 1955, null, false, 4, "", LocalDate.now()));
+        Resena resenaDeRecienteConMenorId = resenaDAO.saveAndFlush(new Resena(usuario, PELICULA_SIN_RESENAS, "Pelicula", 1955, null, false, 3, "", LocalDate.now()));
 
-        List<Long> idsDePeliculasResenadas = resenaDAO.findByPeliculaIdConUsuario(603L, Pageable.unpaged()).getContent().stream().map(Resena::getId).toList();
+        List<Long> idsDePeliculasResenadas = resenaDAO.findByPeliculaIdConUsuario(PELICULA_SIN_RESENAS, Pageable.unpaged()).getContent().stream().map(Resena::getId).toList();
 
         assertEquals(List.of(resenaDeRecienteConMenorId.getId(), resenaDeReciente.getId(), resenaDeAntigua.getId()), idsDePeliculasResenadas);
     }

@@ -209,6 +209,14 @@ class DiarioServiceTest {
     }
 
     @Test
+    void elPerfilSeEncuentraSinImportarMayusculasComoElRegistro() {
+        assertEquals(4, resenaService.listarDeUsuarioPorNombre("Diario", 0, 10).getTotalElements());
+        assertEquals(4, resenaService.obtenerEstadisticasDeUsuario("DIARIO").totalResenas());
+        resenaService.cambiarMeGusta(vieja.getId(), usuarioService.registrar(new Usuario("fan", "fan@email.com", "secreto123")).getId(), true);
+        assertEquals(1, resenaService.contarMeGustaDeUsuario("Diario"));
+    }
+
+    @Test
     void perfilSinResenasYFueraDeRangoDevuelvenPaginaVacia() {
         var inexistente = resenaService.listarDeUsuarioPorNombre("inexistente", 0, 10);
         assertTrue(inexistente.isEmpty());

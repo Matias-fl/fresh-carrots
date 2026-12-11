@@ -41,7 +41,7 @@ public interface ResenaDAO extends JpaRepository<Resena, Long>, JpaSpecification
     @Query("""
     SELECT r.calificacion AS calificacion, COUNT(r) AS cantidad
     FROM Resena r
-    WHERE r.usuario.usuario = :usuario
+    WHERE LOWER(r.usuario.usuario) = LOWER(:usuario)
     GROUP BY r.calificacion
     """)
     List<ConteoCalificacion> contarPorCalificacionDeUsuario(@Param("usuario") String usuario);
@@ -53,11 +53,11 @@ public interface ResenaDAO extends JpaRepository<Resena, Long>, JpaSpecification
     //no agrego una query, JPA se encarga de filtrar directamente.
     List<Resena> findByUsuarioIdOrderByFechaResenaDescIdDesc(Long usuarioId);
 
-    List<Resena> findByUsuario_UsuarioOrderByFechaResenaDescIdDesc(String usuario);
+    List<Resena> findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(String usuario);
 
     @EntityGraph(attributePaths = "usuario")
-    Page<Resena> findByUsuario_UsuarioOrderByFechaResenaDescIdDesc(String usuario, Pageable pageable);
+    Page<Resena> findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(String usuario, Pageable pageable);
 
-    @Query("SELECT COUNT(l) FROM Resena r JOIN r.meGusta l WHERE r.usuario.usuario = :usuario")
+    @Query("SELECT COUNT(l) FROM Resena r JOIN r.meGusta l WHERE LOWER(r.usuario.usuario) = LOWER(:usuario)")
     long contarMeGustaDeUsuario(@Param("usuario") String usuario);
 }

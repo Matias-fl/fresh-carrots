@@ -16,6 +16,7 @@ import java.util.Date;
 @Service
 public class JWTService {
     private static final long TIEMPO_EXPIRACION_MS = 24 * 60 * 60 * 1000; // 24 horas
+    private static final String CLAIM_VERSION = "ver";
     private final SecretKey key;
 
     public JWTService(@Value("${JWT.SECRET}") String clave) {
@@ -34,6 +35,7 @@ public class JWTService {
                 .subject(usuario.getId().toString())
                 .claim("email", usuario.getEmail())
                 .claim("username", usuario.getUsuario())
+                .claim(CLAIM_VERSION, usuario.getVersionCredenciales())
                 .issuedAt(ahora)
                 .expiration(expiracion)
                 .signWith(key)
@@ -41,14 +43,24 @@ public class JWTService {
     }
 
     public Long extraerIDDeUsuario(String token) {
+        return Long.parseLong(validar(token).getSubject());
+    }
+
+    /** Versión de credenciales con la que se emitió el token; los anteriores a este cambio no la traen. */
+    public static int versionCredenciales(Claims claims) {
+        Integer version = claims.get(CLAIM_VERSION, Integer.class);
+        return version == null ? 0 : version;
+    }
+
+    public Claims validar(String token) {
         try {
             Claims claims = Jwts.parser()
                     .verifyWith(key) // valida legitimidad de firma y que no haya expirado.
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-
-            return Long.parseLong(claims.getSubject());
+            Long.parseLong(claims.getSubject());
+            return claims;
         } catch (JwtException | IllegalArgumentException e) {
             // si el token expiró, fue modificado o está corrupto, JJWT lanza una excepción
             throw new TokenInvalidoException("El token es inválido o ha expirado.");

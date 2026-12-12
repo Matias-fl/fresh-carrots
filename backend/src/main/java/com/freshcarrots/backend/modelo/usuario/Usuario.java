@@ -3,6 +3,7 @@ package com.freshcarrots.backend.modelo.usuario;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Getter
@@ -26,6 +27,11 @@ public class Usuario {
 
     @Column(nullable = false)
     private String contrasenia; // Hash de BCrypt
+
+    // Va dentro del JWT: al cambiar la contraseña sube y los tokens emitidos antes dejan de valer.
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private int versionCredenciales;
 
     public Usuario() {}
 

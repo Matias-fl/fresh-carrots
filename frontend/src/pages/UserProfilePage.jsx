@@ -7,15 +7,8 @@ import { MoviePoster } from '../components/movies/MoviePoster'
 import { StarRating } from '../components/movies/StarRating'
 import { useAuth } from '../context/AuthContext'
 import { ReviewLikeButton } from '../components/reviews/ReviewLikeButton'
+import { formatDate } from '../utils/format'
 import styles from '../styles/UserProfilePage.module.css'
-
-const formatDate = (date) => {
-  if (!date) return ''
-  const [year, month, day] = String(date).slice(0, 10).split('-').map(Number)
-  if (!year || !month || !day) return String(date)
-  return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
-    .format(new Date(year, month - 1, day))
-}
 
 export default function UserProfilePage() {
   const { username } = useParams()
@@ -30,7 +23,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [visibleSpoilers, setVisibleSpoilers] = useState(() => new Set())
-  const ownProfile = (user?.username || user?.usuario || user?.nombreUsuario)?.toLowerCase() === username.toLowerCase()
+  const ownProfile = user?.username?.toLowerCase() === username.toLowerCase()
   const nombreAlNavegar = location.state?.nombreVisible?.trim()
   const nombrePropio = ownProfile ? user?.nombreVisible?.trim() : null
   const nombreVisible = reviews[0]?.nombreVisible?.trim()
@@ -70,7 +63,7 @@ export default function UserProfilePage() {
       .catch(() => { if (!cancelled) setError('No se pudieron cargar las reseñas de este perfil.') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [username, page, isAuthenticated, user?.username, user?.usuario])
+  }, [username, page, isAuthenticated, user?.username])
 
   const goToPage = (nextPage) => {
     const params = new URLSearchParams(searchParams)
@@ -122,7 +115,7 @@ export default function UserProfilePage() {
                       <p className={styles.blurred}>{review.texto}</p>
                       <button type="button" onClick={() => setVisibleSpoilers((current) => new Set(current).add(review.id))}>Mostrar reseña</button>
                     </div> : <p className={styles.text}>{review.texto}</p>}
-                    <ReviewLikeButton key={`${review.id}-${user?.username || user?.usuario || 'guest'}`} review={review} own={ownProfile} onUpdate={updateReviewLikes} />
+                    <ReviewLikeButton key={`${review.id}-${user?.username || 'guest'}`} review={review} own={ownProfile} onUpdate={updateReviewLikes} />
                   </div>
                 </article>
               })}

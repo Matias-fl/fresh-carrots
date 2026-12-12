@@ -25,9 +25,9 @@ export function ReviewCard({ review, onDelete, deleting, onReviewUpdated }) {
       })
       onReviewUpdated?.(review.id, {
         ...review,
-        rating: saved.calificacion ?? saved.rating ?? payload.calificacion,
-        text: saved.texto ?? saved.text ?? payload.texto,
-        spoiler: saved.spoiler ?? payload.spoiler,
+        rating: saved.calificacion,
+        text: saved.texto || '',
+        spoiler: saved.spoiler,
       })
       setEditing(false)
     } catch (error) {

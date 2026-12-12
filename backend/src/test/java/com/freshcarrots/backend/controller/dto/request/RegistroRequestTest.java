@@ -18,6 +18,13 @@ class RegistroRequestTest {
     }
 
     @Test
+    void guardaElUsuarioEnMinusculasYConservaComoSeEscribioEnElNombreVisible() {
+        var usuario = new RegistroRequest("Matias_88", "a@b.com", "secreta").aModelo();
+        assertEquals("matias_88", usuario.getUsuario());
+        assertEquals("Matias_88", usuario.getNombreVisible());
+    }
+
+    @Test
     void validaElFormatoDelNombreDeUsuario() {
         for (String valido : new String[]{"ana", "Matias_88", "pablo.alvarez.2", "a".repeat(30)}) {
             assertTrue(validator.validate(new RegistroRequest(valido, "a@b.com", "secreta")).isEmpty(), valido);

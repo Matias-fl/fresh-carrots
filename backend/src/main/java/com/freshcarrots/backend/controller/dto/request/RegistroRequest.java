@@ -26,7 +26,11 @@ public record RegistroRequest(
         return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
+    // En minúsculas para que la restricción única de la base cubra "Ana" y "ana" registrados a la vez;
+    // el nombre tal como se escribió queda como nombre visible.
     public Usuario aModelo() {
-        return new Usuario(username, email, password);
+        Usuario usuario = new Usuario(username.toLowerCase(Locale.ROOT), email, password);
+        usuario.setNombreVisible(username);
+        return usuario;
     }
 }

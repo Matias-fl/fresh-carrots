@@ -193,7 +193,7 @@ export default function HomePage() {
         ) : !loading ? (
           <div className={styles.empty}><Search size={30} /><h3>No encontramos películas</h3><p>Probá con otro título o modificá los filtros.</p></div>
         ) : null}
-        {page < totalPages && movies.length > 0 && <div className={styles.loadMoreWrap}><button className={styles.loadMore} onClick={() => setPage((p) => p + 1)} disabled={loading}>{loading ? 'Cargando...' : 'Cargar más'}</button></div>}
+        {page < totalPages && !(loading && page === 1) && <div className={styles.loadMoreWrap}><button className={styles.loadMore} onClick={() => setPage((p) => p + 1)} disabled={loading}>{loading ? 'Cargando...' : 'Cargar más'}</button></div>}
       </section>
     </div>
   )

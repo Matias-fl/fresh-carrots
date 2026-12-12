@@ -50,11 +50,6 @@ public interface ResenaDAO extends JpaRepository<Resena, Long>, JpaSpecification
     @EntityGraph(attributePaths = "usuario")
     Optional<Resena> findByIdAndUsuarioId(Long id, Long usuarioId);
 
-    //no agrego una query, JPA se encarga de filtrar directamente.
-    List<Resena> findByUsuarioIdOrderByFechaResenaDescIdDesc(Long usuarioId);
-
-    List<Resena> findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(String usuario);
-
     @EntityGraph(attributePaths = "usuario")
     Page<Resena> findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(String usuario, Pageable pageable);
 

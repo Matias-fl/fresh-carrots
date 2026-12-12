@@ -68,16 +68,6 @@ public class ResenaServiceImpl implements ResenaService {
     }
 
     @Override
-    public List<Resena> listarDeUsuario(Long usuarioId) {
-        return listarDeUsuario(usuarioId, FiltroDiario.sinFiltros());
-    }
-
-    @Override
-    public List<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro) {
-        return listarDeUsuario(usuarioId, filtro, 0, Integer.MAX_VALUE).getContent();
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public Page<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro, int pagina, int tamanio) {
         Specification<Resena> especificacion = (raiz, consulta, cb) -> {
@@ -135,11 +125,6 @@ public class ResenaServiceImpl implements ResenaService {
     public Set<Long> conMeGustaDe(Collection<Long> resenaIds, Long usuarioId) {
         if (usuarioId == null || resenaIds.isEmpty()) return Set.of();
         return Set.copyOf(resenaDAO.idsConMeGustaDe(resenaIds, usuarioId));
-    }
-
-    @Override
-    public List<Resena> listarDeUsuarioPorNombre(String usuario) {
-        return resenaDAO.findByUsuario_UsuarioIgnoreCaseOrderByFechaResenaDescIdDesc(usuario);
     }
 
     @Override

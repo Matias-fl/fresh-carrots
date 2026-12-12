@@ -7,12 +7,15 @@ import com.freshcarrots.backend.servicios.impl.AvatarStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,6 +46,21 @@ class LimiteDeIntentosTest {
         olvide("1.1.1.1").andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.codigo").value("DEMASIADOS_INTENTOS"));
         olvide("2.2.2.2").andExpect(status().isOk());
+    }
+
+    @Test
+    void soloLaBusquedaPorTituloYPlataformaCuentaComoCostosa() {
+        assertTrue(LimiteDeIntentos.esBusquedaCostosa(busqueda("matrix", "8")));
+        assertFalse(LimiteDeIntentos.esBusquedaCostosa(busqueda("matrix", null)));
+        assertFalse(LimiteDeIntentos.esBusquedaCostosa(busqueda(" ", "8")));
+        assertFalse(LimiteDeIntentos.esBusquedaCostosa(busqueda(null, "8")));
+    }
+
+    private static MockHttpServletRequest busqueda(String titulo, String plataforma) {
+        var pedido = new MockHttpServletRequest("GET", "/api/peliculas/buscar");
+        if (titulo != null) pedido.setParameter("query", titulo);
+        if (plataforma != null) pedido.setParameter("plataformas", plataforma);
+        return pedido;
     }
 
     @Test

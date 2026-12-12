@@ -4,7 +4,6 @@ const USER_KEY = 'fresh_carrots_user'
 export const storage = {
   getToken: () => localStorage.getItem(TOKEN_KEY),
   setToken: (token) => localStorage.setItem(TOKEN_KEY, token),
-  removeToken: () => localStorage.removeItem(TOKEN_KEY),
 
   getUser: () => {
     const value = localStorage.getItem(USER_KEY)
@@ -18,7 +17,6 @@ export const storage = {
     }
   },
   setUser: (user) => localStorage.setItem(USER_KEY, JSON.stringify(user)),
-  removeUser: () => localStorage.removeItem(USER_KEY),
 
   clearSession: () => {
     localStorage.removeItem(TOKEN_KEY)

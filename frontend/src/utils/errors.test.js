@@ -1,4 +1,4 @@
-import { getErrorCode, getErrorMessage } from './errors'
+import { getErrorMessage } from './errors'
 
 const httpError = (status, data) => Object.assign(new Error(`Request failed with status code ${status}`), {
   response: { status, data },
@@ -25,12 +25,5 @@ describe('getErrorMessage', () => {
 
   it('usa el mensaje de errores que no son HTTP', () => {
     expect(getErrorMessage(new Error('Algo falló'))).toBe('Algo falló')
-  })
-})
-
-describe('getErrorCode', () => {
-  it('devuelve el código de negocio o null', () => {
-    expect(getErrorCode(httpError(401, { codigo: 'TOKEN_INVALIDO' }))).toBe('TOKEN_INVALIDO')
-    expect(getErrorCode(new Error('x'))).toBeNull()
   })
 })

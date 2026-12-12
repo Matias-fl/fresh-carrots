@@ -11,31 +11,24 @@ import { Alert } from '../components/common/Alert'
 import { Button } from '../components/common/Button'
 import { RatingHistogram } from '../components/stats/RatingHistogram'
 import { getErrorMessage } from '../utils/errors'
-import { todayIsoDate } from '../utils/format'
+import { formatDate, todayIsoDate } from '../utils/format'
 import { useAuth } from '../context/AuthContext'
 import styles from '../styles/MovieDetailPage.module.css'
 import editStyles from '../styles/ReviewCard.module.css'
 
-const formatReviewDate = (date) => {
-  if (!date) return ''
-  const [year, month, day] = String(date).slice(0, 10).split('-').map(Number)
-  if (!year || !month || !day) return String(date)
-  return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
-    .format(new Date(year, month - 1, day))
-}
-
+// Campos de ResenaResponse (ver types/models.js).
 const mapReview = (review) => ({
   id: review.id,
   meGusta: review.meGusta,
   cantidadMeGusta: review.cantidadMeGusta,
-  usuario: review.usuario || review.usuarioId || 'Usuario',
-  nombreVisible: review.nombreVisible?.trim() || review.usuario || 'Usuario',
+  usuario: review.usuario,
+  nombreVisible: review.nombreVisible?.trim() || review.usuario,
   peliculaId: review.peliculaId,
-  movieTitle: review.tituloPelicula || '',
-  estrellas: review.calificacion ?? review.rating ?? 0,
-  texto: review.texto || review.text || '',
-  spoiler: Boolean(review.spoiler),
-  fecha: formatReviewDate(review.fecha || review.fechaResena),
+  movieTitle: review.tituloPelicula,
+  estrellas: review.calificacion,
+  texto: review.texto || '',
+  spoiler: review.spoiler,
+  fecha: formatDate(review.fecha),
 })
 
 const preferredProviders = [
@@ -93,7 +86,7 @@ export default function MovieDetailPage() {
     setReviewsLoading(true)
 
     let cancelled = false
-    const getDetail = moviesApi.getById ? moviesApi.getById(id) : moviesApi.get(id)
+    const getDetail = moviesApi.getById(id)
    
     getDetail
       .then(async (data) => {
@@ -130,7 +123,7 @@ export default function MovieDetailPage() {
       })
 
     return () => { cancelled = true }
-  }, [id, isAuthenticated, user?.username, user?.usuario])
+  }, [id, isAuthenticated, user?.username])
 
   const loadMoreReviews = async () => {
     setLoadingMoreReviews(true)
@@ -235,7 +228,7 @@ export default function MovieDetailPage() {
   }
 
   const isOwnReview = (review) => {
-    const currentUsername = user?.username || user?.usuario || user?.nombreUsuario
+    const currentUsername = user?.username
     return Boolean(isAuthenticated && currentUsername && review.usuario === currentUsername)
   }
 
@@ -250,7 +243,7 @@ export default function MovieDetailPage() {
         spoiler: payload.spoiler,
       })
       setReviews((current) => current.map((review) => review.id === editingReview.id
-        ? { ...review, estrellas: saved.calificacion ?? saved.rating ?? payload.calificacion, texto: saved.texto ?? saved.text ?? payload.texto, spoiler: saved.spoiler ?? payload.spoiler }
+        ? { ...review, estrellas: saved.calificacion, texto: saved.texto || '', spoiler: saved.spoiler }
         : review))
       setEditingReview(null)
       await loadStatistics(id)
@@ -461,7 +454,7 @@ export default function MovieDetailPage() {
                     </button>
                   </div>
                 ) : <p className={styles.reviewText}>{rev.texto}</p>}
-                <ReviewLikeButton key={`${rev.id}-${user?.username || user?.usuario || 'guest'}`} review={rev} own={isOwnReview(rev)} />
+                <ReviewLikeButton key={`${rev.id}-${user?.username || 'guest'}`} review={rev} own={isOwnReview(rev)} />
                 {isOwnReview(rev) && (
                   <div className={editStyles.actions} style={{ marginTop: '14px' }}>
                     <button type="button" className={styles.editReviewBtn} onClick={() => { setEditError(''); setEditingReview({ ...rev, rating: rev.estrellas, text: rev.texto, movieTitle: movie.titulo }) }}>

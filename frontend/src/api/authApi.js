@@ -44,9 +44,4 @@ export const authApi = {
     const { data } = await http.post('/auth/reset-password', payload)
     return data
   },
-
-  async logout() {
-    // El backend usa JWT sin estado: no hay endpoint de logout, alcanza con descartar el token.
-    return null
-  },
 }

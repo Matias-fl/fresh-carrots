@@ -4,7 +4,11 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 
 @Entity
 @Getter
@@ -29,6 +33,16 @@ public class TokenRecuperacion {
 
     public TokenRecuperacion() {
         this.usado = false;
+    }
+
+    /** En la base se guarda el SHA-256 del token: quien lea la tabla no puede usar los enlaces vigentes. */
+    public static String hash(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 no disponible.", e); // todo JDK lo incluye
+        }
     }
 
     public boolean estaExpirado() {

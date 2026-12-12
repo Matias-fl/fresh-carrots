@@ -2,6 +2,7 @@ package com.freshcarrots.backend.servicios;
 
 import com.freshcarrots.backend.controller.dto.request.ResenaCreateRequest;
 import com.freshcarrots.backend.modelo.pelicula.PeliculaResumen;
+import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.resena.Resena;
 import com.freshcarrots.backend.modelo.resena.ResenaNoEncontradaException;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
@@ -115,7 +116,7 @@ class ResenaServiceTest {
         registrar(usuario, 603L, "Matrix", 4, null);
         registrar(otroUsuario, 603L, "Matrix", 5, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId());
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), FiltroDiario.sinFiltros(), 0, 50).getContent();
 
         assertEquals(1, resenas.size());
         assertEquals(usuario.getId(), resenas.getFirst().getUsuario().getId());
@@ -126,7 +127,7 @@ class ResenaServiceTest {
         registrar(usuario, 603L, "Matrix", 4, null);
         registrar(otroUsuario, 550L, "Fight Club", 5, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuarioPorNombre("usuario");
+        List<Resena> resenas = resenaService.listarDeUsuarioPorNombre("usuario", 0, 50).getContent();
 
         assertEquals(1, resenas.size());
         assertEquals("usuario", resenas.getFirst().getUsuario().getUsuario());
@@ -142,7 +143,7 @@ class ResenaServiceTest {
         Resena nuevaB = resenaService.registrar(usuario,
                 new ResenaCreateRequest(603L, false, 4.0, null, LocalDate.of(2026, 2, 1)), new PeliculaResumen(603L, "C", 1999, null));
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId());
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), FiltroDiario.sinFiltros(), 0, 50).getContent();
 
         assertEquals(List.of(nuevaB.getId(), nuevaA.getId(), vieja.getId()),
                 resenas.stream().map(Resena::getId).toList());
@@ -181,7 +182,7 @@ class ResenaServiceTest {
 
         resenaService.borrar(resena.getId(), usuario.getId());
 
-        assertTrue(resenaService.listarDeUsuario(usuario.getId()).isEmpty());
+        assertTrue(resenaService.listarDeUsuario(usuario.getId(), FiltroDiario.sinFiltros(), 0, 50).getContent().isEmpty());
     }
 
     @Test

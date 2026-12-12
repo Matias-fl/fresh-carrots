@@ -11,6 +11,7 @@ import com.freshcarrots.backend.servicios.impl.excepciones.CredencialesInvalidas
 import com.freshcarrots.backend.servicios.impl.excepciones.IdentificadorEnUsoException;
 import com.freshcarrots.backend.servicios.impl.excepciones.TokenInvalidoException;
 import com.freshcarrots.backend.servicios.impl.excepciones.TokenRecuperacionInvalidoException;
+import io.jsonwebtoken.Claims;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -102,9 +103,13 @@ public class UsuarioServiceImpl implements UsuarioService {
     public Usuario recuperarPorToken(String headerDeAutorizacion) {
         validarEncabezadoValido(headerDeAutorizacion);
 
-        String token = headerDeAutorizacion.substring(7);
-        Long idDeUsuario = jwtService.extraerIDDeUsuario(token);
-        return usuarioDAO.findById(idDeUsuario).orElseThrow(() -> new TokenInvalidoException("Usuario no encontrado."));
+        Claims claims = jwtService.validar(headerDeAutorizacion.substring(7));
+        Usuario usuario = usuarioDAO.findById(Long.parseLong(claims.getSubject()))
+                .orElseThrow(() -> new TokenInvalidoException("Usuario no encontrado."));
+        if (JWTService.versionCredenciales(claims) != usuario.getVersionCredenciales()) {
+            throw new TokenInvalidoException("La sesión se cerró porque la contraseña cambió.");
+        }
+        return usuario;
     }
 
     @Override
@@ -143,7 +148,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         String tokenValue = UUID.randomUUID().toString();
         TokenRecuperacion token = new TokenRecuperacion();
         token.setUsuario(usuario);
-        token.setToken(tokenValue);
+        token.setToken(TokenRecuperacion.hash(tokenValue));
         token.setExpiracion(LocalDateTime.now().plusMinutes(15));
         tokenRecuperacionDAO.save(token);
 
@@ -192,7 +197,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     public void resetearContrasenia(String tokenValue, String nuevaContrasenia) {
-        TokenRecuperacion token = tokenRecuperacionDAO.findByToken(tokenValue)
+        TokenRecuperacion token = tokenRecuperacionDAO.findByToken(TokenRecuperacion.hash(tokenValue))
                 .orElseThrow(() -> new TokenRecuperacionInvalidoException("Token inválido o expirado."));
 
         if (!token.esValido()) {
@@ -201,6 +206,7 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         Usuario usuario = token.getUsuario();
         usuario.setContrasenia(passwordEncoder.encode(nuevaContrasenia));
+        usuario.setVersionCredenciales(usuario.getVersionCredenciales() + 1);
         usuarioDAO.save(usuario);
 
         token.setUsado(true);

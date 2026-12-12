@@ -9,7 +9,6 @@ import com.freshcarrots.backend.modelo.resena.FiltroDiario;
 import com.freshcarrots.backend.modelo.usuario.Usuario;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -21,10 +20,6 @@ public interface ResenaService {
 
     /** Para datos de película ya obtenidos del catálogo (el seeder): no vuelve a consultar TMDB. */
     Resena registrar(Usuario usuario, ResenaCreateRequest datos, PeliculaResumen pelicula);
-
-    List<Resena> listarDeUsuario(Long usuarioId);
-
-    List<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro);
 
     Page<Resena> listarDeUsuario(Long usuarioId, FiltroDiario filtro, int pagina, int tamanio);
 
@@ -39,8 +34,6 @@ public interface ResenaService {
 
     /** De las reseñas dadas, a cuáles les dio "me gusta" el usuario. */
     Set<Long> conMeGustaDe(Collection<Long> resenaIds, Long usuarioId);
-
-    List<Resena> listarDeUsuarioPorNombre(String usuario);
 
     Page<Resena> listarDeUsuarioPorNombre(String usuario, int pagina, int tamanio);
 

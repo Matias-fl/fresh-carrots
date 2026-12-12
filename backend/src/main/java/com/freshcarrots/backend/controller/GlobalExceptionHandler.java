@@ -7,6 +7,7 @@ import com.freshcarrots.backend.servicios.impl.excepciones.*;
 import com.freshcarrots.backend.modelo.pelicula.CatalogoNoDisponibleException;
 import com.freshcarrots.backend.modelo.pelicula.PeliculaNoEncontradaException;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -152,6 +153,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(new ErrorDTO("IDENTIFICADOR_EN_USO", ex.getMessage()));
+    }
+    // 409: dos pedidos simultáneos pasan la verificación previa y la restricción única de la base frena al segundo
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorDTO> handlerConflicto(DataIntegrityViolationException ex) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorDTO("CONFLICTO", "Los datos entran en conflicto con un registro existente. Revisalos e intentá de nuevo."));
     }
     // 429
     @ExceptionHandler(DemasiadosIntentosException.class)

@@ -17,8 +17,3 @@ export function getErrorMessage(error, fallback = 'Ocurrió un error. Intentá n
   if (error?.code === 'ERR_NETWORK') return 'No pudimos conectarnos con el servidor. Verificá que el backend esté corriendo.'
   return error?.message || fallback
 }
-
-/** Código de error de negocio enviado por el backend (`ErrorDTO.codigo`), si existe. */
-export function getErrorCode(error) {
-  return error?.response?.data?.codigo ?? null
-}

@@ -112,16 +112,44 @@ class UsuarioServiceTest {
     @Test
     void pedirUnNuevoEnlaceInvalidaLosAnteriores() {
         usuarioService.solicitarRecuperacion("usuario@email.com");
-        String primero = tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario).getFirst().getToken();
+        TokenRecuperacion primero = tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario).getFirst();
 
         usuarioService.solicitarRecuperacion("usuario@email.com");
         var vigentes = tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario);
 
         assertEquals(1, vigentes.size());
-        String segundo = vigentes.getFirst().getToken();
-        assertNotEquals(primero, segundo);
-        assertThrows(TokenRecuperacionInvalidoException.class, () -> usuarioService.resetearContrasenia(primero, "nueva123"));
-        assertDoesNotThrow(() -> usuarioService.resetearContrasenia(segundo, "nueva123"));
+        assertNotEquals(primero.getId(), vigentes.getFirst().getId());
+        assertTrue(primero.isUsado());
+    }
+
+    @Test
+    void elTokenDeRecuperacionSeGuardaHasheadoYSoloSirveElOriginal() {
+        guardarTokenDeRecuperacion("token-original");
+        String guardado = tokenRecuperacionDAO.findByUsuarioAndUsadoFalse(usuario).getFirst().getToken();
+
+        assertNotEquals("token-original", guardado);
+        assertThrows(TokenRecuperacionInvalidoException.class, () -> usuarioService.resetearContrasenia(guardado, "nueva123"));
+        assertDoesNotThrow(() -> usuarioService.resetearContrasenia("token-original", "nueva123"));
+    }
+
+    @Test
+    void cambiarLaContraseniaInvalidaLasSesionesAnteriores() {
+        String anterior = usuarioService.autenticar("usuario@email.com", contraseniaSinHashear).token();
+        guardarTokenDeRecuperacion("token-reset");
+
+        usuarioService.resetearContrasenia("token-reset", "nueva123");
+
+        assertThrows(TokenInvalidoException.class, () -> usuarioService.recuperarPorToken("Bearer " + anterior));
+        String nuevo = usuarioService.autenticar("usuario@email.com", "nueva123").token();
+        assertEquals(usuario.getId(), usuarioService.recuperarPorToken("Bearer " + nuevo).getId());
+    }
+
+    private void guardarTokenDeRecuperacion(String valor) {
+        TokenRecuperacion token = new TokenRecuperacion();
+        token.setUsuario(usuario);
+        token.setToken(TokenRecuperacion.hash(valor));
+        token.setExpiracion(java.time.LocalDateTime.now().plusMinutes(15));
+        tokenRecuperacionDAO.saveAndFlush(token);
     }
 
     // Los tests hacen rollback: se ejecuta a mano lo que Spring correría al confirmar la transacción.
@@ -205,12 +233,7 @@ class UsuarioServiceTest {
 
     @Test
     void resetearContraseniaConTokenCreadoManualmente() {
-        TokenRecuperacion token = new TokenRecuperacion();
-        token.setUsuario(usuario);
-        token.setToken("token-prueba-123");
-        token.setExpiracion(java.time.LocalDateTime.now().plusMinutes(15));
-        tokenRecuperacionDAO.save(token);
-        tokenRecuperacionDAO.flush();
+        guardarTokenDeRecuperacion("token-prueba-123");
 
         assertDoesNotThrow(() -> usuarioService.resetearContrasenia("token-prueba-123", "nuevaContrasenia123"));
 
@@ -220,12 +243,7 @@ class UsuarioServiceTest {
 
     @Test
     void resetearContraseniaNoPermiteReutilizarElToken() {
-        TokenRecuperacion token = new TokenRecuperacion();
-        token.setUsuario(usuario);
-        token.setToken("token-unico-456");
-        token.setExpiracion(java.time.LocalDateTime.now().plusMinutes(15));
-        tokenRecuperacionDAO.save(token);
-        tokenRecuperacionDAO.flush();
+        guardarTokenDeRecuperacion("token-unico-456");
 
         usuarioService.resetearContrasenia("token-unico-456", "primeraContrasenia");
 

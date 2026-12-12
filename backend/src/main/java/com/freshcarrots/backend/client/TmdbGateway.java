@@ -175,23 +175,30 @@ public class TmdbGateway implements CatalogoPeliculas {
         }
     }
 
-    private ResultadoBusqueda consultar(Function<UriBuilder, URI> uri, Predicate<TmdbSearchResponse.Movie> filtro) {
-        try {
-            var respuesta = http.get().uri(uri).retrieve().body(TmdbSearchResponse.class);
-            return respuesta == null ? ResultadoBusqueda.vacio() : aModelo(respuesta, filtro);
-        } catch (RestClientException e) {
-            throw new CatalogoNoDisponibleException(e);
-        }
+    /** Una página de cualquier listado de TMDB, sin el tope de páginas de la búsqueda (lo usa el seeder). */
+    public ResultadoBusqueda listado(Function<UriBuilder, URI> uri) {
+        return consultar(uri, m -> true, Integer.MAX_VALUE);
     }
 
-    private ResultadoBusqueda aModelo(TmdbSearchResponse r, Predicate<TmdbSearchResponse.Movie> filtro) {
+    // FiltroBusqueda recorta la página a MAX_PAGINA: anunciar más páginas repetiría la última
+    private ResultadoBusqueda consultar(Function<UriBuilder, URI> uri, Predicate<TmdbSearchResponse.Movie> filtro) {
+        return consultar(uri, filtro, FiltroBusqueda.MAX_PAGINA);
+    }
+
+    private ResultadoBusqueda consultar(Function<UriBuilder, URI> uri, Predicate<TmdbSearchResponse.Movie> filtro,
+                                        int maxPaginas) {
+        try {
+            var r = http.get().uri(uri).retrieve().body(TmdbSearchResponse.class);
+            if (r == null) return ResultadoBusqueda.vacio();
             List<PeliculaResumen> peliculas = r.results() == null ? List.of() : r.results().stream()
                     .filter(filtro)
                     .map(m -> new PeliculaResumen(m.id(), m.title(),
                             extraerAnio(m.releaseDate()), armarPosterUrl(m.posterPath())))
                     .toList();
-            // FiltroBusqueda recorta la página a MAX_PAGINA: anunciar más páginas repetiría la última
-            return new ResultadoBusqueda(r.page(), Math.min(r.totalPages(), FiltroBusqueda.MAX_PAGINA), peliculas);
+            return new ResultadoBusqueda(r.page(), Math.min(r.totalPages(), maxPaginas), peliculas);
+        } catch (RestClientException e) {
+            throw new CatalogoNoDisponibleException(e);
+        }
     }
 
     private static Predicate<TmdbSearchResponse.Movie> cumple(FiltroBusqueda f) {

@@ -14,8 +14,8 @@ import java.util.Set;
 @Entity
 @NoArgsConstructor
 @Table(name = "resenas", indexes = {
-        @Index(name = "idx_resenas_usuario", columnList = "usuario_id"),
-        @Index(name = "idx_resenas_usuario_fecha_id", columnList = "usuario_id, fecha_resena DESC, id DESC")
+        @Index(name = "idx_resenas_usuario_fecha_id", columnList = "usuario_id, fecha_resena DESC, id DESC"),
+        @Index(name = "idx_resenas_pelicula_fecha_id", columnList = "pelicula_id, fecha_resena DESC, id DESC")
 })
 public class Resena {
     @ElementCollection

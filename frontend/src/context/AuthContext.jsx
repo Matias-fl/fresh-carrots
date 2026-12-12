@@ -41,18 +41,12 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const response = await authApi.login(credentials)
-    const nextToken = response.token || response.accessToken
-    const nextUser = response.user || response.usuario
+    if (!response.token) throw new Error('El backend no devolvió un token de sesión.')
 
-    if (!nextToken) throw new Error('El backend no devolvió un token de sesión.')
-
-    storage.setToken(nextToken)
-    setToken(nextToken)
-
-    if (nextUser) {
-      storage.setUser(nextUser)
-      setUser(nextUser)
-    }
+    storage.setToken(response.token)
+    setToken(response.token)
+    storage.setUser(response.usuario)
+    setUser(response.usuario)
     return response
   }
 
@@ -69,14 +63,11 @@ export function AuthProvider({ children }) {
     return updatedUser
   }
 
-  const logout = async () => {
-    try {
-      await authApi.logout()
-    } finally {
-      storage.clearSession()
-      setUser(null)
-      setToken(null)
-    }
+  // JWT sin estado: no hay endpoint de logout, alcanza con descartar el token.
+  const logout = () => {
+    storage.clearSession()
+    setUser(null)
+    setToken(null)
   }
 
   const value = useMemo(() => ({

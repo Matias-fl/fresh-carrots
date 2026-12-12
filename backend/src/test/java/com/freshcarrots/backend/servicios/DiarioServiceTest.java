@@ -45,7 +45,7 @@ class DiarioServiceTest {
 
     @Test
     void sinFiltrosConservaElOrdenPorFechaDescendente() {
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), FiltroDiario.sinFiltros());
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), FiltroDiario.sinFiltros(), 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva, intermedia, vieja), resenas);
     }
@@ -54,7 +54,7 @@ class DiarioServiceTest {
     void seOrdenaPorFechaAscendenteYSeDesempataPorIdDescendente() {
         FiltroDiario filtro = new FiltroDiario("fecha", "asc", null, null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(vieja, intermedia, empate, nueva), resenas);
     }
@@ -63,7 +63,7 @@ class DiarioServiceTest {
     void seOrdenaPorFechaDescendenteYSeDesempataPorIdDescendente() {
         FiltroDiario filtro = new FiltroDiario("fecha", "desc", null, null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva, intermedia, vieja), resenas);
     }
@@ -72,7 +72,7 @@ class DiarioServiceTest {
     void seOrdenaPorCalificacionAscendenteYSeDesempataPorIdDescendente() {
         FiltroDiario filtro = new FiltroDiario("calificacion", "asc", null, null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(intermedia, vieja, empate, nueva), resenas);
     }
@@ -81,7 +81,7 @@ class DiarioServiceTest {
     void seOrdenaPorCalificacionDescendenteYSeDesempataPorIdDescendente() {
         FiltroDiario filtro = new FiltroDiario("calificacion", "desc", null, null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva, vieja, intermedia), resenas);
     }
@@ -90,7 +90,7 @@ class DiarioServiceTest {
     void seOrdenaPorTituloAscendenteSinDistinguirMayusculas() {
         FiltroDiario filtro = new FiltroDiario("titulo", "asc", null, null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva, intermedia, vieja), resenas);
     }
@@ -99,7 +99,7 @@ class DiarioServiceTest {
     void seOrdenaPorTituloDescendenteSinDistinguirMayusculas() {
         FiltroDiario filtro = new FiltroDiario("titulo", "desc", null, null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(vieja, intermedia, empate, nueva), resenas);
     }
@@ -108,7 +108,7 @@ class DiarioServiceTest {
     void seFiltraDesdeUnaFechaIncluyendoElLimite() {
         FiltroDiario filtro = new FiltroDiario(null, null, LocalDate.of(2026, 2, 1), null, null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva), resenas);
     }
@@ -117,7 +117,7 @@ class DiarioServiceTest {
     void seFiltraHastaUnaFechaIncluyendoElLimite() {
         FiltroDiario filtro = new FiltroDiario(null, null, null, LocalDate.of(2026, 1, 15), null, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(intermedia, vieja), resenas);
     }
@@ -126,7 +126,7 @@ class DiarioServiceTest {
     void seFiltraPorCalificacionMinimaIncluyendoElLimite() {
         FiltroDiario filtro = new FiltroDiario(null, null, null, null, 4.5, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva), resenas);
     }
@@ -135,7 +135,7 @@ class DiarioServiceTest {
     void seFiltraPorCalificacionMaximaIncluyendoElLimite() {
         FiltroDiario filtro = new FiltroDiario(null, null, null, null, null, 3.0);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(intermedia, vieja), resenas);
     }
@@ -145,7 +145,7 @@ class DiarioServiceTest {
         FiltroDiario filtro = new FiltroDiario("calificacion", "asc",
                 LocalDate.of(2026, 1, 15), LocalDate.of(2026, 2, 1), 0.5, 4.5);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(intermedia, empate, nueva), resenas);
     }
@@ -155,7 +155,7 @@ class DiarioServiceTest {
         LocalDate fecha = LocalDate.of(2026, 2, 1);
         FiltroDiario filtro = new FiltroDiario(null, null, fecha, fecha, 4.5, 4.5);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertEquals(List.of(empate, nueva), resenas);
     }
@@ -164,7 +164,7 @@ class DiarioServiceTest {
     void seDevuelveUnaListaVaciaCuandoNoHayCoincidenciasSinIncluirResenasAjenas() {
         FiltroDiario filtro = new FiltroDiario(null, null, null, null, 5.0, null);
 
-        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro);
+        List<Resena> resenas = resenaService.listarDeUsuario(usuario.getId(), filtro, 0, 50).getContent();
 
         assertTrue(resenas.isEmpty());
     }
@@ -173,7 +173,7 @@ class DiarioServiceTest {
     void seDevuelveUnaListaVaciaSiElUsuarioNoTieneResenas() {
         Usuario sinResenas = usuarioService.registrar(new Usuario("sinResenas", "sinResenas@email.com", "secreto123"));
 
-        List<Resena> resenas = resenaService.listarDeUsuario(sinResenas.getId(), FiltroDiario.sinFiltros());
+        List<Resena> resenas = resenaService.listarDeUsuario(sinResenas.getId(), FiltroDiario.sinFiltros(), 0, 50).getContent();
 
         assertTrue(resenas.isEmpty());
     }

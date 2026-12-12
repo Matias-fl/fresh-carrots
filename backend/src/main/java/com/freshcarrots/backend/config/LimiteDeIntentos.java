@@ -40,7 +40,9 @@ public class LimiteDeIntentos implements HandlerInterceptor, WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns(
-                "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password");
+                "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password",
+                // Escrituras de un usuario logueado: decodificar avatares gasta CPU y las reseñas no tenían tope.
+                "/api/auth/me/avatar", "/api/reviews");
     }
 
     @Override
